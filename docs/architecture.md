@@ -326,7 +326,8 @@ you paid.
 A benchmark is a yardstick: an instrument you do not own, used to ask "would I have done better
 just buying this?" Tick `is_benchmark` on its row and give it an `eodhd_symbol`. The pipeline
 prices it every day but never counts it as a holding. The Portfolio analysis page charts your
-return next to the benchmark's, both starting from zero on the first day they share.
+return next to the benchmark's, both starting from zero on the first day they share in the
+selected time window.
 
 Choose one that carries about the same risk as your target allocation, and keep it fixed:
 change it only when you deliberately change your strategy. A portfolio of about half stocks and

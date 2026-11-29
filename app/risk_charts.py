@@ -5,10 +5,16 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
+import line_charts
+
 BLUE = "#2a78d6"
 GRAY = "#8a8984"
 SCALE = alt.Scale(domain=[1, 7], nice=False)
 AXIS = alt.Axis(values=list(range(1, 8)), format="d", grid=False, title=None)
+RISK = line_charts.Format(
+    text=lambda value: f"{value:.2f}",
+    axis={"values": list(range(1, 8)), "tickCount": 7, "format": "d"},
+)
 
 
 def _has_range(risk: dict) -> bool:
@@ -80,21 +86,9 @@ def by_level(allocation: pd.DataFrame) -> alt.Chart:
     )
 
 
-def over_time(history: pd.DataFrame, risk: dict) -> alt.LayerChart:
-    """Month-end average risk, with the accepted range behind it."""
-    line = (
-        alt.Chart(history.assign(date_day=pd.to_datetime(history["date_day"])))
-        .mark_line(color=BLUE, strokeWidth=2)
-        .encode(
-            x=alt.X("date_day:T", title=None, axis=alt.Axis(grid=False)),
-            y=alt.Y("avg_risk:Q", scale=SCALE, axis=AXIS),
-            tooltip=[
-                alt.Tooltip("date_day:T", title="Month end", format="%b %Y"),
-                alt.Tooltip("avg_risk:Q", title="Average risk", format=".2f"),
-            ],
-        )
-    )
-    layers: list[alt.Chart] = [line]
+def over_time(history: pd.DataFrame, risk: dict, theme: str = "light") -> alt.LayerChart:
+    """Average risk per day, with the accepted range behind it."""
+    layers = line_charts.layers(history, {"avg_risk": "Average risk"}, RISK, SCALE, theme)
     if _has_range(risk):
         layers.insert(0, _band(risk, horizontal=False))
-    return alt.layer(*layers).properties(height=220)
+    return alt.layer(*layers).properties(height=260)

@@ -1,6 +1,9 @@
 import streamlit as st
 
+import chart_colors
 import data
+import line_charts
+import time_window
 
 st.title("Investment explorer")
 
@@ -43,13 +46,28 @@ if returns["yearly_fee"].notna().any():
 names = returns.drop_duplicates("isin").set_index("isin")["instrument_name"].fillna("").to_dict()
 isin = st.selectbox("Instrument", list(names), format_func=lambda i: names[i] or i)
 
-history = data.position_history(isin)
+history = time_window.clip(data.position_history(isin), time_window.picker())
 
 st.subheader("Value vs. money invested")
-st.line_chart(history, x="date_day", y=["market_value", "net_invested"], x_label="", y_label="EUR")
+VALUES = {"market_value": "Market value", "net_invested": "Money invested"}
+if line_charts.has_values(history, list(VALUES)):
+    st.altair_chart(
+        line_charts.line_chart(history, VALUES, line_charts.MONEY, chart_colors.theme())
+    )
+    st.caption("The euro axis may not start at zero.")
+else:
+    st.info("No values in this time window.")
 
 st.subheader("Price")
-st.line_chart(history, x="date_day", y="close_price", x_label="", y_label="EUR")
+if line_charts.has_values(history, ["close_price"]):
+    st.altair_chart(
+        line_charts.line_chart(
+            history, {"close_price": "Price"}, line_charts.PRICE, chart_colors.theme()
+        )
+    )
+    st.caption("The euro axis may not start at zero.")
+else:
+    st.info("No prices in this time window.")
 
 st.subheader("Transactions")
 st.dataframe(
