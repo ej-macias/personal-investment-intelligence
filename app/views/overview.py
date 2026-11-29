@@ -2,6 +2,8 @@ import streamlit as st
 
 import chart_colors
 import data
+import line_charts
+import time_window
 
 st.title("Portfolio overview")
 
@@ -57,15 +59,16 @@ if summary.get("twr_per_year") is not None and summary["history_days"] < 365:
     )
 
 st.subheader("Value vs. money invested")
-performance = data.performance()
-st.line_chart(
-    performance,
-    x="date_day",
-    y=["market_value", "net_invested"],
-    color=chart_colors.two_lines(),
-    x_label="",
-    y_label="EUR",
+performance = time_window.clip(data.performance(), time_window.picker())
+st.altair_chart(
+    line_charts.line_chart(
+        performance,
+        {"market_value": "Market value", "net_invested": "Money invested"},
+        line_charts.MONEY,
+        chart_colors.theme(),
+    )
 )
+st.caption("The euro axis may not start at zero.")
 
 st.subheader("Asset allocation")
 allocation = data.allocation("asset_class")

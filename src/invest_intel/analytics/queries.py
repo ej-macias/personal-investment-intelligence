@@ -263,14 +263,13 @@ def portfolio_risk() -> dict[str, Any]:
 
 
 def risk_history() -> Rows:
-    """Average risk at each month end, using today's ratings."""
+    """Average risk per day, using today's ratings."""
     return db.query(
         """
-        select distinct on (date_trunc('month', date_day)) date_day, avg_risk::float8,
-               rated_share::float8
+        select date_day, avg_risk::float8, rated_share::float8
         from gold.portfolio_risk_daily
         where avg_risk is not null
-        order by date_trunc('month', date_day), date_day desc
+        order by date_day
         """
     )
 

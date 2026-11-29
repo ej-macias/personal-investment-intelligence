@@ -1,38 +1,44 @@
-from datetime import date, timedelta
-
 import pandas as pd
 import streamlit as st
 
 import allocation_chart
 import chart_colors
 import data
+import line_charts
 import risk_charts
+import time_window
 
 st.title("Portfolio analysis")
 
-PERIODS = {"1M": 30, "6M": 182, "1Y": 365, "3Y": 1095, "All": None}
-period = st.segmented_control("Period", list(PERIODS), default="1Y") or "1Y"
-start = date.today() - timedelta(days=PERIODS[period]) if PERIODS[period] else None
+start = time_window.picker()
+st.caption(
+    "Applies to the return vs. benchmark and to the average risk over time. "
+    "The rest of the page does not change."
+)
 
 st.subheader("Return vs. benchmark")
 benchmark = data.benchmark(start)
 if benchmark.empty:
     st.info("No benchmark yet. Tick is_benchmark on an instrument in Airtable.")
 else:
+    benchmark["benchmark_name"] = benchmark["benchmark_name"].fillna("Benchmark")
     last = benchmark.iloc[-1]
+    # With several benchmarks, draw the one the figures below are about.
+    benchmark = benchmark[benchmark["benchmark_name"] == last["benchmark_name"]]
     left, middle, right = st.columns(3)
     left.metric("Portfolio", f"{last['portfolio_return']:.1%}")
     middle.metric("Benchmark", f"{last['benchmark_return']:.1%}")
     right.metric("Difference", f"{last['excess_return']:+.1%}")
-    st.line_chart(
-        benchmark,
-        x="date_day",
-        y=["portfolio_return", "benchmark_return"],
-        color=chart_colors.two_lines(),
-        x_label="",
-        y_label="Return",
+    st.altair_chart(
+        line_charts.line_chart(
+            benchmark,
+            {"portfolio_return": "Portfolio", "benchmark_return": last["benchmark_name"]},
+            line_charts.RETURN,
+            chart_colors.theme(),
+            include_zero=True,
+        )
     )
-    st.caption(f"Benchmark: {last['benchmark_name']}")
+    st.caption("Both returns start from zero on the first day shown.")
 
 DIMENSION_NAMES = {
     "asset_class": "Asset class",
@@ -128,11 +134,13 @@ else:
     st.markdown("**Money by risk level**")
     st.altair_chart(risk_charts.by_level(data.allocation("risk_level")))
 
-    history = data.risk_history()
+    st.markdown("**Average risk over time**")
+    history = time_window.clip(data.risk_history(), start)
     if len(history) > 1:
-        st.markdown("**Average risk over time**")
-        st.altair_chart(risk_charts.over_time(history, risk))
-        st.caption("Past months use today's risk ratings.")
+        st.altair_chart(risk_charts.over_time(history, risk, chart_colors.theme()))
+        st.caption("Past days use today's risk ratings.")
+    else:
+        st.info("Not enough risk history in this time window.")
 
     st.markdown("**What drives the risk**")
     holdings = data.risk_by_holding()
