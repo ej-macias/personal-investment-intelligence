@@ -56,6 +56,7 @@ models:
                   - ETC
                   - Index fund
                   - Pension plan
+                  - Employer pension plan
                   - Share
                   - Private shares
                   - Crypto
@@ -89,6 +90,12 @@ models:
       - name: risk_level
         description: The owner's risk rating, from 1 (lowest) to 7 (highest). Empty when not rated.
         data_type: integer
+      - name: employer_share
+        description: >
+          For an employer pension plan, the part of each contribution the employer pays, as a
+          fraction (0.5 for half). 0 for everything else.
+        data_type: numeric
+        data_tests: [not_null]
 
   - name: fct_transactions
     description: One row per buy or sell, from Indexa and from Airtable, in one shape.
@@ -160,6 +167,12 @@ models:
         description: Amount, positive for money put in and negative for money taken out.
         data_type: numeric
         data_tests: [not_null]
+      - name: employer_amount
+        description: >
+          The part of a buy paid by an employer (employer pension plans; see employer_share),
+          which counts as gain rather than as the owner's money. 0 for every other operation.
+        data_type: numeric
+        data_tests: [not_null]
 
   - name: fct_positions_daily
     description: >
@@ -190,11 +203,21 @@ models:
         data_type: numeric
         data_tests: [not_null]
       - name: net_flow
-        description: Money put in (positive) or taken out (negative) that day.
+        description: >
+          The owner's own money put in (positive) or taken out (negative) that day. An
+          employer's contributions are in employer_flow.
         data_type: numeric
         data_tests: [not_null]
       - name: net_invested
-        description: Money put in minus money taken out, up to that day.
+        description: The owner's own money put in minus money taken out, up to that day.
+        data_type: numeric
+        data_tests: [not_null]
+      - name: employer_flow
+        description: Money an employer put into an employer pension plan that day.
+        data_type: numeric
+        data_tests: [not_null]
+      - name: employer_contributed
+        description: Money an employer has put in up to that day. Counts as gain, not as money invested.
         data_type: numeric
         data_tests: [not_null]
       - name: close_price
@@ -224,15 +247,21 @@ models:
         data_type: numeric
         data_tests: [not_null]
       - name: net_invested
-        description: Money put in minus money taken out, up to that day.
+        description: The owner's own money put in minus money taken out, up to that day.
         data_type: numeric
         data_tests: [not_null]
       - name: net_flow
-        description: Money put in or taken out that day.
+        description: The owner's own money put in or taken out that day.
+        data_type: numeric
+        data_tests: [not_null]
+      - name: employer_flow
+        description: >
+          Money an employer put into an employer pension plan that day. Left out of daily_return
+          like any contribution, but counted in total_gain.
         data_type: numeric
         data_tests: [not_null]
       - name: total_gain
-        description: Market value minus money invested.
+        description: Market value minus the owner's own money invested, so employer contributions count as gain.
         data_type: numeric
         data_tests: [not_null]
       - name: daily_return
@@ -295,7 +324,7 @@ models:
         data_type: numeric
         data_tests: [not_null]
       - name: net_invested
-        description: Money put in minus money taken out.
+        description: The owner's own money put in minus money taken out; employer contributions count as gain.
         data_type: numeric
         data_tests: [not_null]
       - name: market_value
@@ -303,11 +332,11 @@ models:
         data_type: numeric
         data_tests: [not_null]
       - name: total_gain
-        description: Market value minus money invested.
+        description: Market value minus the owner's own money invested; employer contributions count as gain.
         data_type: numeric
         data_tests: [not_null]
       - name: return_pct
-        description: Total gain as a share of everything ever bought. 0.10 means 10%.
+        description: Total gain as a share of the owner's own money ever put in. 0.10 means 10%.
         data_type: numeric
       - name: yearly_fee
         description: What the fund charges per year at today's value, in EUR. Empty when its fee is not recorded.

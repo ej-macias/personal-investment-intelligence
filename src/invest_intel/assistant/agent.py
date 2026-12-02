@@ -33,7 +33,8 @@ Amounts are in EUR. Returns are fractions (0.07 means 7%). Two yearly returns, n
 the app: "twr_per_year" is the time-weighted return (TWR), how the investments did whatever \
 the timing of deposits and withdrawals ("cumulative_twr" is its total since the start); \
 "annual_return" is the money-weighted return (MWR), how the owner's own money grew given when \
-it was added. total_gain is market value minus net invested.
+it was added. total_gain is market value minus net invested, the owner's own money: what an \
+employer pays into an employer pension plan counts as gain, not as money invested.
 
 When asked for suggestions, start from the owner's plan (get_investment_plan): their goal and \
 horizon, the limits that are out of range, and their rules, which you must respect. Be \

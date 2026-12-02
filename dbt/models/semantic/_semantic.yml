@@ -40,18 +40,18 @@ semantic_models:
           name: date_day
           window_choice: max
       - name: portfolio_money_invested
-        description: Money put in minus money taken out, to date.
+        description: Your own money put in minus money taken out, to date (employer contributions excluded).
         expr: net_invested
         agg: sum
         non_additive_dimension: *last_day
       - name: portfolio_gain
-        description: Value minus money invested.
+        description: Value minus your own money invested; employer contributions count as gain.
         expr: total_gain
         agg: sum
         non_additive_dimension: *last_day
       # Flows: these do add up over a period.
       - name: portfolio_money_added
-        description: Money put in minus money taken out during the period.
+        description: Your own money put in minus money taken out during the period (employer contributions excluded).
         expr: net_flow
         agg: sum
 
@@ -79,7 +79,7 @@ semantic_models:
         agg: sum
         non_additive_dimension: *last_day
       - name: holding_money_invested
-        description: Money put into the holding minus money taken out, to date.
+        description: Your own money put into the holding minus money taken out, to date (employer contributions excluded).
         expr: net_invested
         agg: sum
         non_additive_dimension: *last_day

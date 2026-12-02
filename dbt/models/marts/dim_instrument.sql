@@ -12,7 +12,8 @@ with described as (
         currency,
         is_benchmark,
         ter as yearly_fee_pct,
-        risk_level
+        risk_level,
+        employer_share
     from {{ ref('stg_airtable__instruments') }}
 ),
 
@@ -40,5 +41,6 @@ select
     'EUR'::text as currency,
     false as is_benchmark,
     null::numeric as yearly_fee_pct,
-    null::integer as risk_level
+    null::integer as risk_level,
+    0::numeric as employer_share
 from undescribed
