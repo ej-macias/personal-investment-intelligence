@@ -57,3 +57,10 @@ jobs:
       - name: Fail if ingestion failed
         if: steps.ingest.outcome == 'failure'
         run: exit 1
+      - name: Fail if instruments are unclassified
+        # dbt build only warns, so every table still refreshes. This marks the run as failed
+        # (GitHub emails the owner). --quiet keeps ISINs out of the public log; find them with
+        # dbt show against the private database (docs/architecture.md).
+        if: ${{ !cancelled() }}
+        run: dbt --quiet --warn-error test --select assert_instruments_are_classified
+        working-directory: dbt
