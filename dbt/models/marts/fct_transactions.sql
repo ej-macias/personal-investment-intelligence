@@ -1,5 +1,7 @@
 -- All buys and sells across Indexa and manually tracked accounts, in one shape.
 -- signed_quantity and signed_amount are positive for money going into an instrument.
+-- signed_amount is the whole amount; employer_amount is the part of a buy an employer paid
+-- (employer pension plans), which counts as gain rather than as the owner's money invested.
 with indexa as (
     select
         'indexa'::text as source,
@@ -36,18 +38,23 @@ unioned as (
 )
 
 select
-    md5(source || '|' || account_id || '|' || transaction_id) as transaction_key,
-    source,
-    account_id,
-    transaction_id,
-    trade_date,
-    isin,
-    transaction_type,
-    quantity,
-    price,
-    amount,
-    case transaction_type when 'buy' then quantity when 'sell' then -quantity else 0 end
+    md5(u.source || '|' || u.account_id || '|' || u.transaction_id) as transaction_key,
+    u.source,
+    u.account_id,
+    u.transaction_id,
+    u.trade_date,
+    u.isin,
+    u.transaction_type,
+    u.quantity,
+    u.price,
+    u.amount,
+    case u.transaction_type when 'buy' then u.quantity when 'sell' then -u.quantity else 0 end
         as signed_quantity,
-    case transaction_type when 'buy' then amount when 'sell' then -amount else 0 end
-        as signed_amount
-from unioned
+    case u.transaction_type when 'buy' then u.amount when 'sell' then -u.amount else 0 end
+        as signed_amount,
+    case
+        when u.transaction_type = 'buy' then round(u.amount * coalesce(i.employer_share, 0), 2)
+        else 0
+    end as employer_amount
+from unioned as u
+left join {{ ref('dim_instrument') }} as i on u.isin = i.isin

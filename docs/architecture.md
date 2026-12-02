@@ -74,7 +74,10 @@ Candidates for later: `fct_cash_flows` (deposits, withdrawals, fees), `portfolio
 ### Method notes
 
 - **Return** is time-weighted: each day's change excludes money added or withdrawn that day.
-- **Net invested** is buys minus sale proceeds, so total gain includes realised gains.
+- **Net invested** is buys minus sale proceeds, so total gain includes realised gains. It counts
+  only your own money: in an employer pension plan, the employer's part of each contribution
+  (`employer_share`) is gain. The time-weighted return still treats it as a contribution, so it
+  shows how the investments did, not what the employer added.
 - Positions with no price yet are valued at cost and flagged `is_price_estimated`. When the
   first real price arrives, the difference shows up as that day's return.
 - Prices use the unadjusted close. Dividends paid in cash are not modelled yet.
@@ -118,6 +121,7 @@ price. Rows without an `isin` are ignored.
 | `is_benchmark` | Checkbox | No | Tick on the one instrument you compare the portfolio against. It is priced but never counted as a holding. See [Choosing a benchmark](#choosing-a-benchmark). | ☐ |
 | `ter` | Percent | No | The fund's yearly fee (TER), from its factsheet or justETF. Shown as a yearly cost in euros and used by the assistant. Empty for shares and anything without a fee. | `0.20%` |
 | `risk` | Number or single select | Recommended | Your risk rating from 1 (lowest) to 7 (highest). Used for the portfolio's average risk. Empty or any other value counts as unrated. | `4` |
+| `employer_share` | Percent | For an `Employer pension plan` | The part of each contribution your employer pays. That part counts as gain, not as money you invested. Empty for everything else. | `50%` |
 
 `instrument_type` values:
 
@@ -127,6 +131,7 @@ price. Rows without an `isin` are ignored.
 | `ETC` | Exchange-traded commodity, usually backed by a physical commodity | Xetra-Gold |
 | `Index fund` | Mutual fund tracking an index, bought and sold through the fund manager | The funds in an Indexa funds account |
 | `Pension plan` | Retirement savings plan with withdrawal restrictions | Indexa Más Rentabilidad Acciones PP |
+| `Employer pension plan` | Pension plan your employer pays into, part of each contribution; set `employer_share` | A company plan (plan de empleo) in Indexa |
 | `Share` | A listed company's shares | SAP |
 | `Private shares` | Shares in an unlisted company | A startup |
 | `Crypto` | A cryptocurrency held directly | Bitcoin |
@@ -197,7 +202,7 @@ narrow it), plus any of `min`, `target` and `max`:
 |---|---|---|
 | `asset_classes` | Multiple select | Asset classes, spelt as in `instruments`, or `Any` |
 | `regions` | Multiple select | Regions, spelt as in `instruments`, or `Any` |
-| `instrument_types` | Multiple select | ETF, ETC, Index fund, Pension plan, Share, Private shares, Crypto, or `Any` |
+| `instrument_types` | Multiple select | ETF, ETC, Index fund, Pension plan, Employer pension plan, Share, Private shares, Crypto, or `Any` |
 | `liquidity` | Multiple select | Immediate, Days, Restricted, Illiquid, or `Any` |
 | `platforms` | Multiple select | `Indexa Capital` and the `account` names used in `transactions`, or `Any` |
 | `instruments` | Link to `instruments` (several allowed) | Specific holdings; lookup fields are not needed |
@@ -313,6 +318,11 @@ monthly automatic purchases and everything else come from Indexa's API.
   invest in, so add one row per plan. Pension plans have no ISIN; use the plan's DGSFP code
   (from its key information document) or the identifier Indexa's API uses. Leave
   `eodhd_symbol` empty: plans are not listed, and their price comes from Indexa's snapshot.
+- *Employer pension plan*: the same, but with `instrument_type` set to `Employer pension plan`
+  and `employer_share` to the part your employer pays (`50%` when it matches your half). Indexa
+  reports each contribution as one amount; the employer's part counts as gain. The test
+  `assert_employer_plans_have_a_share` warns, and the daily run fails, while the share is
+  missing.
 
 The dbt test `assert_instruments_are_classified` warns about every instrument without a row
 here, or without an `asset_class`, leaving out the benchmark. The daily pipeline then fails its

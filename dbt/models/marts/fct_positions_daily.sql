@@ -1,5 +1,7 @@
 -- Quantity held, money invested and market value per account and instrument for every
 -- calendar day since the first trade. Positions are rebuilt from transactions.
+-- net_flow and net_invested are the owner's own money; what an employer paid into an employer
+-- pension plan is kept apart (employer_flow, employer_contributed) so it counts as gain.
 -- Where no price exists yet (before the price history starts) the position is valued at
 -- cost and flagged with is_price_estimated.
 with daily_trades as (
@@ -8,7 +10,8 @@ with daily_trades as (
         isin,
         trade_date,
         sum(signed_quantity) as quantity_change,
-        sum(signed_amount) as net_flow
+        sum(signed_amount) - sum(employer_amount) as net_flow,
+        sum(employer_amount) as employer_flow
     from {{ ref('fct_transactions') }}
     group by account_id, isin, trade_date
 ),
@@ -39,8 +42,10 @@ cumulative as (
         s.isin,
         s.date_day,
         coalesce(t.net_flow, 0) as net_flow,
+        coalesce(t.employer_flow, 0) as employer_flow,
         sum(coalesce(t.quantity_change, 0)) over position_to_date as quantity,
-        sum(coalesce(t.net_flow, 0)) over position_to_date as net_invested
+        sum(coalesce(t.net_flow, 0)) over position_to_date as net_invested,
+        sum(coalesce(t.employer_flow, 0)) over position_to_date as employer_contributed
     from spine as s
     left join daily_trades as t
         on s.account_id = t.account_id and s.isin = t.isin and s.date_day = t.trade_date
@@ -55,10 +60,20 @@ select
     c.quantity,
     c.net_flow,
     c.net_invested,
+    c.employer_flow,
+    c.employer_contributed,
     p.close_price,
     p.close_price is null as is_price_estimated,
     coalesce(
-        round(c.quantity * coalesce(p.close_price, c.net_invested / nullif(c.quantity, 0)), 2), 0
+        round(
+            c.quantity * coalesce(
+                p.close_price,
+                -- At cost: everything paid in, the employer's part included
+                (c.net_invested + c.employer_contributed) / nullif(c.quantity, 0)
+            ),
+            2
+        ),
+        0
     ) as market_value
 from cumulative as c
 left join {{ ref('int_prices_daily') }} as p on c.isin = p.isin and c.date_day = p.date_day

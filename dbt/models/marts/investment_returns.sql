@@ -10,7 +10,8 @@ bought as (
     select
         account_id,
         isin,
-        sum(amount) filter (where transaction_type = 'buy') as total_bought,
+        -- The owner's own money put in: an employer's part of a contribution counts as gain
+        sum(amount - employer_amount) filter (where transaction_type = 'buy') as total_bought,
         min(trade_date) as first_trade_date,
         max(source) as source
     from {{ ref('fct_transactions') }}

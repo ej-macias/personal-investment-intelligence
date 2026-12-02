@@ -18,6 +18,10 @@ unit_tests:
         rows:
           - {account_id: Broker, transaction_id: r1, trade_date: 2026-01-05, isin: ETF, transaction_type: buy, quantity: 10, price: 100, fees: 5}
           - {account_id: Broker, transaction_id: r2, trade_date: 2026-02-05, isin: ETF, transaction_type: sell, quantity: 4, price: 120, fees: 3}
+      - input: ref('dim_instrument')
+        rows:
+          - {isin: FUND, employer_share: 0}
+          - {isin: ETF, employer_share: 0}
     expect:
       rows:
         - {transaction_id: t1, source: indexa, amount: 500, signed_quantity: 5, signed_amount: 500}
@@ -35,8 +39,8 @@ unit_tests:
     given:
       - input: ref('fct_transactions')
         rows:
-          - {account_id: A, isin: ETF, trade_date: 2026-01-01, signed_quantity: 10, signed_amount: 1000}
-          - {account_id: A, isin: ETF, trade_date: 2026-01-03, signed_quantity: 5, signed_amount: 600}
+          - {account_id: A, isin: ETF, trade_date: 2026-01-01, signed_quantity: 10, signed_amount: 1000, employer_amount: 0}
+          - {account_id: A, isin: ETF, trade_date: 2026-01-03, signed_quantity: 5, signed_amount: 600, employer_amount: 0}
       - input: ref('int_prices_daily')
         rows:
           - {isin: ETF, date_day: 2026-01-02, close_price: 110}
@@ -55,16 +59,73 @@ unit_tests:
     given:
       - input: ref('fct_positions_daily')
         rows:
-          - {date_day: 2026-01-01, market_value: 1000, net_invested: 1000, net_flow: 1000}
-          - {date_day: 2026-01-02, market_value: 1100, net_invested: 1000, net_flow: 0}
-          - {date_day: 2026-01-03, market_value: 1600, net_invested: 1500, net_flow: 500}
-          - {date_day: 2026-01-04, market_value: 1440, net_invested: 1500, net_flow: 0}
+          - {date_day: 2026-01-01, market_value: 1000, net_invested: 1000, net_flow: 1000, employer_flow: 0}
+          - {date_day: 2026-01-02, market_value: 1100, net_invested: 1000, net_flow: 0, employer_flow: 0}
+          - {date_day: 2026-01-03, market_value: 1600, net_invested: 1500, net_flow: 500, employer_flow: 0}
+          - {date_day: 2026-01-04, market_value: 1440, net_invested: 1500, net_flow: 0, employer_flow: 0}
     expect:
       rows:
         - {date_day: 2026-01-01, total_gain: 0, daily_return: "0.0000000000"}
         - {date_day: 2026-01-02, total_gain: 100, daily_return: "0.1000000000"}
         - {date_day: 2026-01-03, total_gain: 100, daily_return: "0.0000000000"}
         - {date_day: 2026-01-04, total_gain: -60, daily_return: "-0.1000000000"}
+
+  - name: employer_share_of_a_contribution_is_split_out
+    model: fct_transactions
+    description: >
+      In an employer pension plan where the employer pays half, a contribution of 100 has 50
+      paid by the employer. A plan without an employer share, and any sale, have none.
+    given:
+      - input: ref('stg_indexa__transactions')
+        rows:
+          - {account_id: IDX1, transaction_id: t1, trade_date: 2026-01-05, isin: EMPLOYER, transaction_type: buy, quantity: 10, price: 10, amount: 100}
+          - {account_id: IDX2, transaction_id: t2, trade_date: 2026-01-05, isin: PERSONAL, transaction_type: buy, quantity: 10, price: 10, amount: 100}
+          - {account_id: IDX1, transaction_id: t3, trade_date: 2026-02-05, isin: EMPLOYER, transaction_type: sell, quantity: 4, price: 10, amount: 40}
+      - input: ref('stg_airtable__transactions')
+        rows: []
+      - input: ref('dim_instrument')
+        rows:
+          - {isin: EMPLOYER, employer_share: 0.5}
+          - {isin: PERSONAL, employer_share: 0}
+    expect:
+      rows:
+        - {transaction_id: t1, signed_amount: 100, employer_amount: "50.00"}
+        - {transaction_id: t2, signed_amount: 100, employer_amount: "0.00"}
+        - {transaction_id: t3, signed_amount: -40, employer_amount: 0}
+
+  - name: employer_money_is_not_money_invested
+    model: fct_positions_daily
+    description: >
+      Of a contribution of 100, the 50 the employer paid is kept apart from the owner's money
+      invested, but the units are still valued at their full cost of 100.
+    overrides:
+      macros:
+        as_of_date: "'2026-01-02'::date"
+    given:
+      - input: ref('fct_transactions')
+        rows:
+          - {account_id: A, isin: EMPLOYER, trade_date: 2026-01-01, signed_quantity: 10, signed_amount: 100, employer_amount: 50}
+      - input: ref('int_prices_daily')
+        rows: []
+    expect:
+      rows:
+        - {date_day: 2026-01-01, net_flow: 50, net_invested: 50, employer_flow: 50, employer_contributed: 50, market_value: "100.00"}
+        - {date_day: 2026-01-02, net_flow: 0, net_invested: 50, employer_flow: 0, employer_contributed: 50, market_value: "100.00"}
+
+  - name: employer_money_is_gain_but_not_performance
+    model: portfolio_performance
+    description: >
+      A contribution of 100, half of it from the employer, on a day prices do not move: the
+      day's return stays 0%, while the total gain rises by the employer's 50.
+    given:
+      - input: ref('fct_positions_daily')
+        rows:
+          - {date_day: 2026-01-01, market_value: 1000, net_invested: 1000, net_flow: 1000, employer_flow: 0}
+          - {date_day: 2026-01-02, market_value: 1100, net_invested: 1050, net_flow: 50, employer_flow: 50}
+    expect:
+      rows:
+        - {date_day: 2026-01-01, total_gain: 0, daily_return: "0.0000000000"}
+        - {date_day: 2026-01-02, total_gain: 50, daily_return: "0.0000000000"}
 
   - name: monthly_gain_leaves_out_money_added
     model: portfolio_monthly
@@ -152,6 +213,23 @@ unit_tests:
         - {isin: C, risk_level: null}
         - {isin: D, risk_level: null}
         - {isin: E, risk_level: null}
+
+  - name: invalid_employer_shares_count_as_none
+    model: stg_airtable__instruments
+    description: A share between 0 and 1 (a Percent field, 0.5 for 50%) is kept; anything else is 0.
+    given:
+      - input: source('raw', 'airtable_instruments')
+        rows:
+          - {id: 1, entity: Assets, record_key: rec1, loaded_at: "2026-01-01 05:00:00", payload: '{"fields": {"isin": "A", "employer_share": 0.5}}'}
+          - {id: 2, entity: Assets, record_key: rec2, loaded_at: "2026-01-01 05:00:00", payload: '{"fields": {"isin": "B", "employer_share": 1.5}}'}
+          - {id: 3, entity: Assets, record_key: rec3, loaded_at: "2026-01-01 05:00:00", payload: '{"fields": {"isin": "C", "employer_share": "half"}}'}
+          - {id: 4, entity: Assets, record_key: rec4, loaded_at: "2026-01-01 05:00:00", payload: '{"fields": {"isin": "D"}}'}
+    expect:
+      rows:
+        - {isin: A, employer_share: 0.5}
+        - {isin: B, employer_share: 0}
+        - {isin: C, employer_share: 0}
+        - {isin: D, employer_share: 0}
 
   - name: average_risk_is_weighted_by_money
     model: portfolio_risk_daily
