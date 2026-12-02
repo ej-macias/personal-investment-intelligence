@@ -314,8 +314,15 @@ monthly automatic purchases and everything else come from Indexa's API.
   (from its key information document) or the identifier Indexa's API uses. Leave
   `eodhd_symbol` empty: plans are not listed, and their price comes from Indexa's snapshot.
 
-The dbt test `assert_instruments_are_classified` warns about every held instrument without a
-row here and shows the identifier Indexa uses; copy it into `isin`.
+The dbt test `assert_instruments_are_classified` warns about every instrument without a row
+here, or without an `asset_class`, leaving out the benchmark. The daily pipeline then fails its
+run, so GitHub emails you; the public log shows only how many. To see which, run this from
+`dbt/` with the private database's `PG*` variables set, and copy the identifier Indexa uses into
+`isin`:
+
+```
+dbt show --inline "select isin, instrument_name from {{ ref('dim_instrument') }} where asset_class = 'Unclassified' and not is_benchmark" --limit -1
+```
 
 **Private shares.** There is no ISIN, so use a stable made-up ID such as `PRIVATE-ACME`, the same
 in both tables. Leave `eodhd_symbol` empty. With no market price, the position is valued at what
@@ -325,7 +332,9 @@ you paid.
 
 A benchmark is a yardstick: an instrument you do not own, used to ask "would I have done better
 just buying this?" Tick `is_benchmark` on its row and give it an `eodhd_symbol`. The pipeline
-prices it every day but never counts it as a holding. The Portfolio analysis page charts your
+prices it every day but never counts it as a holding. Its row needs only `isin`, `name`,
+`eodhd_symbol` and `is_benchmark`: leave the classification fields empty if you like, the
+classification test skips it. The Portfolio analysis page charts your
 return next to the benchmark's, both starting from zero on the first day they share in the
 selected time window.
 
