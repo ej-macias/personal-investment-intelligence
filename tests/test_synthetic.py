@@ -14,7 +14,7 @@ def test_generates_every_raw_table_deterministically():
     first = generate(TODAY)
     assert first == generate(TODAY)
     assert set(first) == set(bronze.RAW_TABLES)
-    for table in set(bronze.RAW_TABLES) - {"indexa_cash_transactions"}:
+    for table in set(bronze.RAW_TABLES) - {"robo_advisor_cash_transactions"}:
         assert first[table], table
 
 
@@ -35,12 +35,12 @@ def test_never_sells_more_than_held():
         assert held[fields["isin"]] >= 0
 
 
-def test_snapshot_matches_indexa_transactions():
+def test_snapshot_matches_robo_advisor_transactions():
     tables = generate(TODAY)
     bought = defaultdict(float)
-    for _, _, tx in tables["indexa_instrument_transactions"]:
+    for _, _, tx in tables["robo_advisor_instrument_transactions"]:
         bought[tx["instrument"]["identifier"]] += tx["titles"]
-    ((_, _, snapshot),) = tables["indexa_portfolio"]
+    ((_, _, snapshot),) = tables["robo_advisor_portfolio"]
     for position in snapshot["instrument_accounts"][0]["positions"]:
         assert abs(position["titles"] - bought[position["instrument"]["identifier"]]) < 1e-3
 
@@ -73,7 +73,7 @@ def test_real_prices_pass_through_and_price_the_trades():
     }
     closes = {(s, p["date"]): p["close"] for s, quotes in prices.items() for p in quotes}
     symbol = {i[0]: i[2] for i in INSTRUMENTS}
-    for _, _, tx in tables["indexa_instrument_transactions"]:
+    for _, _, tx in tables["robo_advisor_instrument_transactions"]:
         key = (symbol[tx["instrument"]["identifier"]], tx["date"])
         if key in closes:
             assert tx["price"] == closes[key]
@@ -84,7 +84,7 @@ def test_real_prices_reuse_the_previous_close_on_a_holiday():
     first = INSTRUMENTS[0][0]
     (feb,) = [
         tx
-        for _, _, tx in tables["indexa_instrument_transactions"]
+        for _, _, tx in tables["robo_advisor_instrument_transactions"]
         if tx["instrument"]["identifier"] == first and tx["date"] == "2026-02-02"
     ]
     assert feb["price"] == 29.0  # Friday 30 January's close

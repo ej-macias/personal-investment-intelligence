@@ -8,10 +8,10 @@ unit_tests:
   - name: fees_raise_a_buy_and_reduce_a_sale
     model: fct_transactions
     description: >
-      Money put in includes fees; money received from a sale has the fees taken off. Indexa
+      Money put in includes fees; money received from a sale has the fees taken off. The robo-advisor
       amounts already include costs and pass through unchanged.
     given:
-      - input: ref('stg_indexa__transactions')
+      - input: ref('stg_robo_advisor__transactions')
         rows:
           - {account_id: IDX1, transaction_id: t1, trade_date: 2026-01-05, isin: FUND, transaction_type: buy, quantity: 5, price: 100, amount: 500}
       - input: ref('stg_airtable__transactions')
@@ -24,7 +24,7 @@ unit_tests:
           - {isin: ETF, employer_share: 0}
     expect:
       rows:
-        - {transaction_id: t1, source: indexa, amount: 500, signed_quantity: 5, signed_amount: 500}
+        - {transaction_id: t1, source: robo_advisor, amount: 500, signed_quantity: 5, signed_amount: 500}
         - {transaction_id: r1, source: airtable, amount: "1005.00", signed_quantity: 10, signed_amount: "1005.00"}
         - {transaction_id: r2, source: airtable, amount: "477.00", signed_quantity: -4, signed_amount: "-477.00"}
 
@@ -76,7 +76,7 @@ unit_tests:
       In an employer pension plan where the employer pays half, a contribution of 100 has 50
       paid by the employer. A plan without an employer share, and any sale, have none.
     given:
-      - input: ref('stg_indexa__transactions')
+      - input: ref('stg_robo_advisor__transactions')
         rows:
           - {account_id: IDX1, transaction_id: t1, trade_date: 2026-01-05, isin: EMPLOYER, transaction_type: buy, quantity: 10, price: 10, amount: 100}
           - {account_id: IDX2, transaction_id: t2, trade_date: 2026-01-05, isin: PERSONAL, transaction_type: buy, quantity: 10, price: 10, amount: 100}
@@ -344,7 +344,7 @@ unit_tests:
         rows:
           - {isin: A, instrument_name: World ETF, asset_class: Equity, region: Global, instrument_type: ETF, liquidity: Immediate, platform: Broker, market_value: 6000}
           - {isin: B, instrument_name: EM ETF, asset_class: Equity, region: Emerging markets, instrument_type: ETF, liquidity: Immediate, platform: Broker, market_value: 1500}
-          - {isin: C, instrument_name: Bond Fund, asset_class: Fixed income, region: Europe, instrument_type: Index fund, liquidity: Days, platform: Indexa Capital, market_value: 2500}
+          - {isin: C, instrument_name: Bond Fund, asset_class: Fixed income, region: Europe, instrument_type: Index fund, liquidity: Days, platform: Robo-advisor, market_value: 2500}
       - input: ref('dim_instrument')
         rows:
           - {isin: A, instrument_name: World ETF}
@@ -378,6 +378,6 @@ unit_tests:
         - {target_id: t6, label: Bond Fund, status: Within range, amount_to_range: "0.00", amount_to_target: null}
         - {target_id: t7, label: "Immediate, Days", status: Within range, amount_to_range: "0.00", amount_to_target: null}
         - {target_id: t8, label: Broker, status: Above maximum, amount_to_range: "-500.00", amount_to_target: null}
-        - {target_id: t8, label: Indexa Capital, status: Within range, amount_to_range: "0.00", amount_to_target: null}
+        - {target_id: t8, label: Robo-advisor, status: Within range, amount_to_range: "0.00", amount_to_target: null}
         - {target_id: t10, label: Index fund, status: Slightly above maximum, amount_to_range: "-100.00", amount_to_target: null}
         - {target_id: t11, label: Bond Fund, status: Above maximum, amount_to_range: "-500.00", amount_to_target: null}

@@ -1,6 +1,7 @@
-"""Indexa Capital: accounts, portfolio snapshot (positions) and transactions.
+"""Robo-advisor: accounts, portfolio snapshot (positions) and transactions.
 
-Endpoints follow the public API docs (https://indexacapital.com/en/api-rest-v1); payloads were
+The provider is not named in this public repository: its API base URL comes from the
+ROBO_ADVISOR_BASE_URL secret. Endpoints follow the provider's public REST API docs; payloads were
 checked against a live account. Each transactions endpoint returns the full history as one list.
 """
 
@@ -16,13 +17,11 @@ from invest_intel import config
 from invest_intel.ingestion.bronze import Row, payload_hash
 from invest_intel.ingestion.errors import SourceHTTPError
 
-BASE_URL = "https://api.indexacapital.com"
-
 
 def _client() -> httpx.Client:
     return httpx.Client(
-        base_url=BASE_URL,
-        headers={"X-AUTH-TOKEN": config.require("INDEXA_API_TOKEN")},
+        base_url=config.require("ROBO_ADVISOR_BASE_URL"),
+        headers={"X-AUTH-TOKEN": config.require("ROBO_ADVISOR_API_TOKEN")},
         timeout=30,
     )
 
@@ -44,22 +43,22 @@ def fetch(today: date | None = None) -> dict[str, list[Row]]:
     """Return rows per raw table for every account the token can see."""
     snapshot_date = (today or date.today()).isoformat()
     tables: dict[str, list[Row]] = {
-        "indexa_portfolio": [],
-        "indexa_instrument_transactions": [],
-        "indexa_cash_transactions": [],
+        "robo_advisor_portfolio": [],
+        "robo_advisor_instrument_transactions": [],
+        "robo_advisor_cash_transactions": [],
     }
     with _client() as client:
         accounts = [a["account_number"] for a in _get(client, "/users/me")["accounts"]]
         for account in accounts:
             portfolio = _get(client, "/accounts/{account}/portfolio", account=account)
-            tables["indexa_portfolio"].append((account, snapshot_date, portfolio))
-            tables["indexa_instrument_transactions"].extend(
+            tables["robo_advisor_portfolio"].append((account, snapshot_date, portfolio))
+            tables["robo_advisor_instrument_transactions"].extend(
                 _transaction_rows(
                     account,
                     _get(client, "/accounts/{account}/instrument-transactions", account=account),
                 )
             )
-            tables["indexa_cash_transactions"].extend(
+            tables["robo_advisor_cash_transactions"].extend(
                 _transaction_rows(
                     account, _get(client, "/accounts/{account}/cash-transactions", account=account)
                 )

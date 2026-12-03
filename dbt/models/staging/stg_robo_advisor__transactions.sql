@@ -1,5 +1,5 @@
--- Indexa fund and pension plan operations. Field names and labels checked against a live account.
-with source as {{ latest_records(source('raw', 'indexa_instrument_transactions')) }}
+-- Robo-advisor fund and pension plan operations. Field names and labels checked against a live account.
+with source as {{ latest_records(source('raw', 'robo_advisor_instrument_transactions')) }}
 
 select
     entity as account_id,
@@ -7,7 +7,7 @@ select
     (payload ->> 'date')::date as trade_date,
     payload -> 'instrument' ->> 'identifier' as isin,
     payload -> 'instrument' ->> 'name' as instrument_name,
-    -- Indexa labels operations in Spanish, e.g. "suscripción fondos inversión" for a fund
+    -- The robo-advisor labels operations in Spanish, e.g. "suscripción fondos inversión" for a fund
     -- purchase and "aportacion a plan de pensiones" for a pension contribution. Anything not
     -- recognised passes through unchanged, so the accepted_values test on fct_transactions
     -- stops the build instead of the operation being miscounted.

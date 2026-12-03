@@ -18,9 +18,9 @@ from psycopg.types.json import Jsonb
 
 RAW_SCHEMA = "raw"
 RAW_TABLES = (
-    "indexa_portfolio",
-    "indexa_instrument_transactions",
-    "indexa_cash_transactions",
+    "robo_advisor_portfolio",
+    "robo_advisor_instrument_transactions",
+    "robo_advisor_cash_transactions",
     "airtable_instruments",
     "airtable_transactions",
     "airtable_plan",

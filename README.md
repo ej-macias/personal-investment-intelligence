@@ -6,12 +6,12 @@
 ![dbt](https://img.shields.io/badge/dbt-Core%20%2B%20MetricFlow-FF694B?logo=dbt&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-app-FF4B4B?logo=streamlit&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude-tool%20calling-D97757?logo=anthropic&logoColor=white)
-![APIs](https://img.shields.io/badge/APIs-Indexa%20%C2%B7%20Airtable%20%C2%B7%20EODHD-555555)
+![APIs](https://img.shields.io/badge/APIs-Robo--advisor%20%C2%B7%20Airtable%20%C2%B7%20EODHD-555555)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI%20%2B%20schedules-2088FF?logo=githubactions&logoColor=white)
 [![dbt docs](https://img.shields.io/badge/dbt%20docs-lineage-FF694B?logo=dbt&logoColor=white)](https://ej-macias.github.io/personal-investment-intelligence/)
 ![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?logo=anthropic&logoColor=white)
 
-A personal investment analytics app. It consolidates investments held at Indexa Capital and
+A personal investment analytics app. It consolidates investments held at a robo-advisor and
 elsewhere, models portfolio performance with dbt, and answers questions in plain language
 through an AI assistant that works from a fixed set of analytical tools.
 
@@ -35,7 +35,7 @@ request with an access code, to keep API costs under control.
 ## Architecture
 
 ```
- Indexa Capital ─┐
+ Robo-advisor ───┐
  Airtable ───────┼─▶ Python ingestion ─▶ raw (bronze) ─▶ dbt ─▶ silver ─▶ gold ─▶ Streamlit
  EODHD prices ───┘   GitHub Actions       JSONB,          staging,          marts    ├─ dashboards
                      daily                append-only     typed, tested              └─ AI assistant
@@ -108,7 +108,7 @@ tests and the linter.
 
 | | Data | Database | App access |
 |---|---|---|---|
-| `demo` | Fictional portfolio at real EODHD prices; Indexa and Airtable are never called | Its own Neon project | Open |
+| `demo` | Fictional portfolio at real EODHD prices; the robo-advisor and Airtable are never called | Its own Neon project | Open |
 | `prod` | Real accounts, via the daily pipeline | Private Neon project | Auth0 login, email allowlist |
 | `dev` | Either | Local PostgreSQL | Auth0 login, or use `demo` |
 
@@ -121,9 +121,9 @@ Both deployments run end to end. The public demo refreshes weekly at real prices
 app, on real accounts, refreshes daily behind a login and keeps the assistant's conversations.
 Still to do:
 
-- [x] Indexa payload fields confirmed against a live account
+- [x] Robo-advisor payload fields confirmed against a live account
 - [x] Demo: Neon project, GitHub environment and Streamlit deployment
 - [x] Private: Airtable base ([fields](docs/architecture.md#airtable-base)), Neon project, GitHub environment and Streamlit deployment
-- [ ] Model cash transactions (deposits, withdrawals, fees) from Indexa
+- [ ] Model cash transactions (deposits, withdrawals, fees) from the robo-advisor
 - [ ] Multi-currency support (everything is assumed to be EUR)
 - [ ] Evaluation set for the assistant's answers

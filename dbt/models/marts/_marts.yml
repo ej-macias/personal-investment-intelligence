@@ -8,7 +8,7 @@ models:
   - name: dim_instrument
     description: >
       One row per instrument: a fund, ETF, share or the benchmark. Described by hand in Airtable;
-      instruments seen in Indexa but not yet described there still appear, as Unclassified.
+      instruments seen in the robo-advisor but not yet described there still appear, as Unclassified.
     config:
       contract: {enforced: true}
     columns:
@@ -21,7 +21,7 @@ models:
         description: Display name.
         data_type: text
       - name: eodhd_symbol
-        description: Symbol used to fetch daily prices from EODHD. Empty when prices come from Indexa.
+        description: Symbol used to fetch daily prices from EODHD. Empty when prices come from the robo-advisor.
         data_type: text
       - name: asset_class
         description: What the instrument invests in (Equity, Fixed income, Money market...).
@@ -98,7 +98,7 @@ models:
         data_tests: [not_null]
 
   - name: fct_transactions
-    description: One row per buy or sell, from Indexa and from Airtable, in one shape.
+    description: One row per buy or sell, from the robo-advisor and from Airtable, in one shape.
     config:
       contract: {enforced: true}
     columns:
@@ -114,9 +114,9 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: [indexa, airtable]
+                values: [robo_advisor, airtable]
       - name: account_id
-        description: Indexa account number, or the platform name given in Airtable.
+        description: Robo-advisor account number, or the platform name given in Airtable.
         data_type: text
         data_tests: [not_null]
       - name: transaction_id
@@ -290,7 +290,7 @@ models:
         data_type: text
         data_tests: [not_null]
       - name: platform
-        description: Indexa Capital for every Indexa account; otherwise the platform named in Airtable.
+        description: The ROBO_ADVISOR_PLATFORM label (default Robo-advisor) for every robo-advisor account; otherwise the platform named in Airtable.
         data_type: text
         data_tests: [not_null]
       - name: isin

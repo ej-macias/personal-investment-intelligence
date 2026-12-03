@@ -8,13 +8,13 @@ all of it and changes or adds the following.
 
 | Topic | Decision | Why |
 |---|---|---|
-| Bronze tables | Store raw payloads as JSONB in append-only tables with one common shape, instead of typed tables such as `indexa_positions` | Ingestion stays trivial and never breaks on a new field; all parsing, typing and deduplication is dbt's job and is tested there |
+| Bronze tables | Store raw payloads as JSONB in append-only tables with one common shape, instead of typed tables such as `robo_advisor_positions` | Ingestion stays trivial and never breaks on a new field; all parsing, typing and deduplication is dbt's job and is tested there |
 | Idempotent loads | A record is inserted only if its content hash is new | Daily full refreshes of small endpoints add no rows; the database stays small |
-| Positions | Rebuilt from transactions in `fct_positions_daily`; Indexa's own snapshot is used to reconcile | Gives a full daily history rather than only the days the job ran, and yields a real data-quality test |
-| Prices | EODHD first, then the price in Indexa's portfolio snapshot, then forward fill | Indexa funds get a daily price without spending EODHD calls |
+| Positions | Rebuilt from transactions in `fct_positions_daily`; the robo-advisor's own snapshot is used to reconcile | Gives a full daily history rather than only the days the job ran, and yields a real data-quality test |
+| Prices | EODHD first, then the price in the robo-advisor's portfolio snapshot, then forward fill | Robo-advisor funds get a daily price without spending EODHD calls |
 | EODHD quota | Each run requests only symbols that are behind, stalest first, only the missing dates, capped by `EODHD_DAILY_CALL_BUDGET` | One call per symbol per day at most; a backlog clears over several days instead of failing |
 | Instrument metadata | The Airtable `instruments` table maps ISIN to EODHD symbol, asset class and region, and marks the benchmark | One hand-maintained place; holdings are not listed in the public repository |
-| Demo isolation | A separate database fed by a generator that writes a fictional portfolio in the same raw payload shapes, valued at real EODHD closes of public ETFs | The whole pipeline is exercised identically on real market moves; Indexa and Airtable are never called, so no personal row can reach the demo |
+| Demo isolation | A separate database fed by a generator that writes a fictional portfolio in the same raw payload shapes, valued at real EODHD closes of public ETFs | The whole pipeline is exercised identically on real market moves; the robo-advisor and Airtable are never called, so no personal row can reach the demo |
 | Assistant access | Tools call fixed queries through a read-only role limited to `gold` | The model cannot read raw payloads or run arbitrary SQL, even if a prompt asks it to |
 | One query layer | Dashboards and assistant tools call the same functions | A number in a chart and the same number in an answer cannot disagree |
 | Semantic layer | Metrics (value, money invested, gain, gain %, money added, bought, sold) defined once in dbt for MetricFlow; the app keeps its fixed SQL | One definition for ad-hoc analysis, sliceable by time and instrument, without running MetricFlow inside Streamlit ([semantic-layer.md](semantic-layer.md)) |
@@ -30,9 +30,9 @@ Columns in every table: `id, run_id, loaded_at, entity, record_key, payload, pay
 
 | Table | `entity` | `record_key` |
 |---|---|---|
-| `indexa_portfolio` | account number | snapshot date |
-| `indexa_instrument_transactions` | account number | transaction reference |
-| `indexa_cash_transactions` | account number | transaction reference |
+| `robo_advisor_portfolio` | account number | snapshot date |
+| `robo_advisor_instrument_transactions` | account number | transaction reference |
+| `robo_advisor_cash_transactions` | account number | transaction reference |
 | `airtable_instruments` | Airtable table | record id |
 | `airtable_transactions` | Airtable table | record id |
 | `airtable_plan` | Airtable table | record id |
@@ -43,8 +43,8 @@ Columns in every table: `id, run_id, loaded_at, entity, record_key, payload, pay
 
 | Model | Grain |
 |---|---|
-| `stg_indexa__transactions` | transaction |
-| `stg_indexa__positions` | account, snapshot date, instrument |
+| `stg_robo_advisor__transactions` | transaction |
+| `stg_robo_advisor__positions` | account, snapshot date, instrument |
 | `stg_airtable__instruments` | instrument |
 | `stg_airtable__transactions` | transaction |
 | `stg_eodhd__prices` | symbol, date |
@@ -103,14 +103,14 @@ variables of the `private` GitHub environment (names or `tbl…` IDs); likewise
 
 ### `instruments`: what each instrument is
 
-One row per instrument you hold anywhere, **Indexa funds included**, plus the benchmark. Indexa
+One row per instrument you hold anywhere, **robo-advisor funds included**, plus the benchmark. The robo-advisor
 reports what you own but not how to classify it or where to find its daily price; this table
-adds both. An Indexa fund without a row still appears, as "Unclassified" and without an EODHD
+adds both. A robo-advisor fund without a row still appears, as "Unclassified" and without an EODHD
 price. Rows without an `isin` are ignored.
 
 | Field | Airtable type | Required | Meaning | Example |
 |---|---|---|---|---|
-| `isin` | Single line text (primary field) | Yes | The instrument's ISIN, the key that links it to its transactions and Indexa positions. Instruments without an ISIN, such as crypto, use a stable made-up ID. | `IE00B4L5Y983` |
+| `isin` | Single line text (primary field) | Yes | The instrument's ISIN, the key that links it to its transactions and robo-advisor positions. Instruments without an ISIN, such as crypto, use a stable made-up ID. | `IE00B4L5Y983` |
 | `name` | Single line text | Yes | Display name in the app and the assistant's answers. | `iShares Core MSCI World UCITS ETF` |
 | `eodhd_symbol` | Single line text | For a daily price | EODHD ticker with its exchange suffix. The pipeline fetches a daily close for every symbol listed here. Leave it empty only if no price is needed. | `EUNL.XETRA` |
 | `asset_class` | Single select | Recommended | What the instrument invests in: `Equity`, `Fixed income`, `Money market`, `Mixed`, `Real estate`, `Commodities`, `Crypto`. Groups the allocation chart. Empty shows as "Unclassified". | `Equity` |
@@ -129,9 +129,9 @@ price. Rows without an `isin` are ignored.
 |---|---|---|
 | `ETF` | Exchange-traded fund, bought and sold on an exchange like a share | Amundi Stoxx Europe 600 |
 | `ETC` | Exchange-traded commodity, usually backed by a physical commodity | Xetra-Gold |
-| `Index fund` | Mutual fund tracking an index, bought and sold through the fund manager | The funds in an Indexa funds account |
-| `Pension plan` | Retirement savings plan with withdrawal restrictions | Indexa Más Rentabilidad Acciones PP |
-| `Employer pension plan` | Pension plan your employer pays into, part of each contribution; set `employer_share` | A company plan (plan de empleo) in Indexa |
+| `Index fund` | Mutual fund tracking an index, bought and sold through the fund manager | The funds in a robo-advisor funds account |
+| `Pension plan` | Retirement savings plan with withdrawal restrictions | A global equity pension plan |
+| `Employer pension plan` | Pension plan your employer pays into, part of each contribution; set `employer_share` | A company plan (plan de empleo) at the robo-advisor |
 | `Share` | A listed company's shares | SAP |
 | `Private shares` | Shares in an unlisted company | A startup |
 | `Crypto` | A cryptocurrency held directly | Bitcoin |
@@ -152,10 +152,10 @@ Example rows, an ETF held at a broker and a cryptocurrency:
 | `IE00B4L5Y983` | iShares Core MSCI World UCITS ETF | `EUNL.XETRA` | Equity | Global | ETF | Immediate | EUR | ☐ |
 | `CRYPTO-BTC` | Bitcoin | `BTC-EUR.CC` | Crypto | Global | Crypto | Immediate | EUR | ☐ |
 
-### `transactions`: buys and sells outside Indexa
+### `transactions`: buys and sells outside the robo-advisor
 
 One row per trade at an account the pipeline cannot read through an API: another broker, an
-exchange, a crypto wallet. **Do not enter Indexa trades here**; they come from Indexa's API and
+exchange, a crypto wallet. **Do not enter robo-advisor trades here**; they come from the robo-advisor's API and
 would be counted twice. Every `isin` used here needs a row in `instruments`.
 
 | Field | Airtable type | Required | Meaning | Example |
@@ -166,13 +166,13 @@ would be counted twice. Every `isin` used here needs a row in `instruments`.
 | `quantity` | Number (decimals) | Yes | Units traded, always positive; `type` gives the direction. | `10` |
 | `price` | Number (decimals) | Yes | Price per unit in EUR, before fees. | `98.40` |
 | `fees` | Number (decimals) | No | Commission paid on the trade, 0 if empty. Added to the cost of a buy and taken off the proceeds of a sale. | `1.50` |
-| `account` | Single line text | Recommended | Where the trade happened, to tell accounts apart. It is the platform shown in the app and in the allocation by platform (Indexa holdings show as "Indexa Capital"). Use the same spelling every time. "Manual" if empty. | `Trade Republic` |
+| `account` | Single line text | Recommended | Where the trade happened, to tell accounts apart. It is the platform shown in the app and in the allocation by platform (robo-advisor holdings show as the `ROBO_ADVISOR_PLATFORM` label, "Robo-advisor" by default). Use the same spelling every time. "Manual" if empty. | `Broker` |
 
 Example row, a buy of the ETF above:
 
 | date | isin | type | quantity | price | fees | account |
 |---|---|---|---|---|---|---|
-| 2026-03-02 | `IE00B4L5Y983` | buy | 10 | 98.40 | 1.50 | Trade Republic |
+| 2026-03-02 | `IE00B4L5Y983` | buy | 10 | 98.40 | 1.50 | Broker |
 
 The pipeline records this buy as €985.50 invested (10 × 98.40 + 1.50). From 2 March on, the
 position is 10 units valued at each day's `EUNL.XETRA` close.
@@ -204,7 +204,7 @@ narrow it), plus any of `min`, `target` and `max`:
 | `regions` | Multiple select | Regions, spelt as in `instruments`, or `Any` |
 | `instrument_types` | Multiple select | ETF, ETC, Index fund, Pension plan, Employer pension plan, Share, Private shares, Crypto, or `Any` |
 | `liquidity` | Multiple select | Immediate, Days, Restricted, Illiquid, or `Any` |
-| `platforms` | Multiple select | `Indexa Capital` and the `account` names used in `transactions`, or `Any` |
+| `platforms` | Multiple select | The `ROBO_ADVISOR_PLATFORM` label ("Robo-advisor" by default) and the `account` names used in `transactions`, or `Any` |
 | `instruments` | Link to `instruments` (several allowed) | Specific holdings; lookup fields are not needed |
 | `each_instrument` | Checkbox | The limit applies to every holding separately. It may be combined with one select field to narrow it, e.g. `instrument_types: Share` for "no single company above 10%", which leaves diversified funds out |
 | `min` / `target` / `max` | Percent | Lowest accepted share, where you aim to be, highest accepted share. Each optional. |
@@ -300,26 +300,26 @@ Worked examples:
 | iShares Global Clean Energy ETF | Equity | Global | ETF | Immediate |
 | iShares MSCI China Tech ETF | Equity | China | ETF | Immediate |
 | Xtrackers EUR Overnight Rate Swap ETF | Money market | Eurozone | ETF | Immediate |
-| An equity index fund in an Indexa funds account | Equity | the fund's region | Index fund | Days |
-| A bond index fund in an Indexa funds account | Fixed income | the fund's region | Index fund | Days |
-| Indexa Más Rentabilidad Acciones PP | Equity | Global | Pension plan | Restricted |
-| Indexa Más Rentabilidad Bonos PP | Fixed income | Global | Pension plan | Restricted |
+| An equity index fund in a robo-advisor funds account | Equity | the fund's region | Index fund | Days |
+| A bond index fund in a robo-advisor funds account | Fixed income | the fund's region | Index fund | Days |
+| A global equity pension plan | Equity | Global | Pension plan | Restricted |
+| A global bond pension plan | Fixed income | Global | Pension plan | Restricted |
 | Shares in a startup | Equity | the company's country | Private shares | Illiquid |
 
-**Indexa.** Add a row for every instrument Indexa holds for you, but never its trades: the
-monthly automatic purchases and everything else come from Indexa's API.
+**The robo-advisor.** Add a row for every instrument the robo-advisor holds for you, but never its trades: the
+monthly automatic purchases and everything else come from the robo-advisor's API.
 
 - *Funds account*: one row per index fund you own, with its real ISIN (shown on the fund's page
-  in Indexa). `eodhd_symbol` is optional: EODHD usually lists such funds as `<ISIN>.EUFUND`;
+  in the robo-advisor). `eodhd_symbol` is optional: EODHD usually lists such funds as `<ISIN>.EUFUND`;
   check with one call. With a symbol, the fund gets about a year of price history; without one,
-  it is priced from Indexa's daily snapshot from the first pipeline run on, and valued at cost
+  it is priced from the robo-advisor's daily snapshot from the first pipeline run on, and valued at cost
   before that.
 - *Pension plan*: you own units of the plans themselves (Acciones and Bonos), not the funds they
   invest in, so add one row per plan. Pension plans have no ISIN; use the plan's DGSFP code
-  (from its key information document) or the identifier Indexa's API uses. Leave
-  `eodhd_symbol` empty: plans are not listed, and their price comes from Indexa's snapshot.
+  (from its key information document) or the identifier the robo-advisor's API uses. Leave
+  `eodhd_symbol` empty: plans are not listed, and their price comes from the robo-advisor's snapshot.
 - *Employer pension plan*: the same, but with `instrument_type` set to `Employer pension plan`
-  and `employer_share` to the part your employer pays (`50%` when it matches your half). Indexa
+  and `employer_share` to the part your employer pays (`50%` when it matches your half). The robo-advisor
   reports each contribution as one amount; the employer's part counts as gain. The test
   `assert_employer_plans_have_a_share` warns, and the daily run fails, while the share is
   missing.
@@ -327,7 +327,7 @@ monthly automatic purchases and everything else come from Indexa's API.
 The dbt test `assert_instruments_are_classified` warns about every instrument without a row
 here, or without an `asset_class`, leaving out the benchmark. The daily pipeline then fails its
 run, so GitHub emails you; the public log shows only how many. To see which, run this from
-`dbt/` with the private database's `PG*` variables set, and copy the identifier Indexa uses into
+`dbt/` with the private database's `PG*` variables set, and copy the identifier the robo-advisor uses into
 `isin`:
 
 ```
@@ -363,7 +363,7 @@ No secret is stored in the repository. Each one lives in exactly one of these pl
 | Place | Holds | Used by |
 |---|---|---|
 | `.env` on your machine (git-ignored) | Whatever you need locally | Local runs |
-| GitHub environment `private` | Indexa, Airtable and EODHD tokens; pipeline database role | [pipeline.yml](../.github/workflows/pipeline.yml) |
+| GitHub environment `private` | Robo-advisor token, API URL and platform label; Airtable and EODHD tokens; pipeline database role | [pipeline.yml](../.github/workflows/pipeline.yml) |
 | GitHub environment `demo` | Demo database credentials and the EODHD key (shared with `private`; it reads public prices only, so a leak costs quota, not data) | [demo.yml](../.github/workflows/demo.yml) |
 | Streamlit app secrets (private app) | Read-only database role, Anthropic key, Auth0 client, allowlist | The private app |
 | Streamlit app secrets (demo app) | Demo read-only role, Anthropic key | The public demo |
@@ -384,7 +384,7 @@ and does not pass them to pull requests from forks. The workflows refer to them 
   for the demo's public symbols only, and fetches before truncating, so a failed call leaves
   the previous demo data in place.
 - Ingestion logs row counts only. HTTP errors are reduced to a status code, plus the Airtable
-  table name or the Indexa endpoint template, never a URL (the EODHD token travels in it) or an
+  table name or the robo-advisor endpoint template, never a URL (the EODHD token travels in it) or an
   account number.
 - The app and the assistant use a role that can only `select` from `gold` ([sql/roles.sql](../sql/roles.sql)).
 - In the private app, the assistant's conversations are saved in `app.assistant_conversations`
@@ -393,7 +393,7 @@ and does not pass them to pull requests from forks. The workflows refer to them 
   the app's role can write to. Reopening a conversation reads the database only; the API is
   called when a new question is sent. The demo saves nothing.
 - Tool arguments are validated; the one dynamic column name comes from a whitelist.
-- Tool results never include `account_id` (for Indexa, the account number) before they are sent
+- Tool results never include `account_id` (for the robo-advisor, the account number) before they are sent
   to the Anthropic API. The dashboards still show it.
 - The demo is open to anyone, so the assistant's API spend has four layers of protection:
   an optional access code (`ASSISTANT_ACCESS_CODE`) that strangers don't have; an optional
@@ -438,7 +438,7 @@ and does not pass them to pull requests from forks. The workflows refer to them 
 
 ## To verify against the live services
 
-- Indexa sell labels: only buys have been seen so far ("suscripción fondos inversión",
+- Robo-advisor sell labels: only buys have been seen so far ("suscripción fondos inversión",
   "aportacion a plan de pensiones"). Redemptions and pension payouts are assumed to contain
   "reembolso" or "prestación"; an unrecognised label stops the build at the buy/sell test.
 - EODHD free-tier limits and which of your funds it covers; set `EODHD_DAILY_CALL_BUDGET` and

@@ -1,4 +1,4 @@
--- Every instrument held or used as a benchmark. Instruments seen in Indexa that have not
+-- Every instrument held or used as a benchmark. Instruments seen in the robo-advisor that have not
 -- been described in Airtable yet still appear, flagged as Unclassified.
 with described as (
     select
@@ -21,7 +21,7 @@ undescribed as (
     select
         isin,
         max(instrument_name) as instrument_name
-    from {{ ref('stg_indexa__transactions') }}
+    from {{ ref('stg_robo_advisor__transactions') }}
     where isin not in (select isin from described)
     group by isin
 )

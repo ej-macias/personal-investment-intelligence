@@ -6,7 +6,7 @@ demo data. Refuses to run unless APP_ENV=demo.
 
 Prices are random paths by default, which keeps CI and the tests offline. With --real-prices
 the portfolio is valued at real EODHD closes of public ETFs instead. Only EODHD is called,
-never Indexa or Airtable, so nothing personal can reach the demo.
+never the robo-advisor or Airtable, so nothing personal can reach the demo.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from invest_intel.ingestion.airtable import IDS_KEY
 from invest_intel.ingestion.bronze import Row
 from invest_intel.ingestion.run import _describe
 
-INDEXA_ACCOUNT = "DEMO0001"
+ROBO_ADVISOR_ACCOUNT = "DEMO0001"
 BROKER_ACCOUNT = "Demo Broker"
 MONTHLY_CONTRIBUTION = 800.0
 
@@ -38,7 +38,7 @@ INSTRUMENTS = [
         "EUNL.XETRA",
         "Equity",
         "Global",
-        "indexa",
+        "robo_advisor",
         0.45,
         0.08,
         0.15,
@@ -49,7 +49,7 @@ INSTRUMENTS = [
         "IS3N.XETRA",
         "Equity",
         "Emerging",
-        "indexa",
+        "robo_advisor",
         0.10,
         0.07,
         0.20,
@@ -60,7 +60,7 @@ INSTRUMENTS = [
         "EUNH.XETRA",
         "Fixed income",
         "Europe",
-        "indexa",
+        "robo_advisor",
         0.25,
         0.02,
         0.05,
@@ -71,7 +71,7 @@ INSTRUMENTS = [
         "IUSN.XETRA",
         "Equity",
         "Global",
-        "indexa",
+        "robo_advisor",
         0.05,
         0.08,
         0.18,
@@ -122,8 +122,12 @@ BENCHMARK = (
     0.12,
 )
 SYMBOLS = [i[2] for i in INSTRUMENTS] + [BENCHMARK[2]]
-# The labels Indexa's API uses (in Spanish), so the demo exercises the same mapping as real data.
-INDEXA_OPERATIONS = {"buy": "SUSCRIPCIÓN FONDOS INVERSIÓN", "sell": "REEMBOLSO FONDOS INVERSIÓN"}
+# The labels the robo-advisor's API uses (in Spanish), so the demo exercises the same mapping
+# as real data.
+ROBO_ADVISOR_OPERATIONS = {
+    "buy": "SUSCRIPCIÓN FONDOS INVERSIÓN",
+    "sell": "REEMBOLSO FONDOS INVERSIÓN",
+}
 # Approximate yearly fees (TER) as fractions, from the funds' factsheets; ETCs and shares have none.
 FEES = {
     "EUNL.XETRA": 0.0020,
@@ -296,19 +300,21 @@ def generate(
         isin, name, source = instrument[0], instrument[1], instrument[5]
         price = _price_on(paths[isin], day)
         holdings[isin] += quantity if kind == "buy" else -quantity
-        if source == "indexa":
+        if source == "robo_advisor":
             reference = f"T{sequence:06d}"
             payload = {
                 "reference": reference,
                 "date": day.isoformat(),
                 "instrument": {"identifier": isin, "name": name},
-                "operation_type": INDEXA_OPERATIONS[kind],
+                "operation_type": ROBO_ADVISOR_OPERATIONS[kind],
                 "status": "closed",
                 "titles": quantity,
                 "price": price,
                 "amount": round(quantity * price, 2),
             }
-            tables["indexa_instrument_transactions"].append((INDEXA_ACCOUNT, reference, payload))
+            tables["robo_advisor_instrument_transactions"].append(
+                (ROBO_ADVISOR_ACCOUNT, reference, payload)
+            )
         else:
             record_id = f"recTRX{sequence:04d}"
             fields = {
@@ -336,7 +342,7 @@ def generate(
     last_day = days[-1]
     positions = []
     for i in INSTRUMENTS:
-        if i[5] != "indexa":
+        if i[5] != "robo_advisor":
             continue
         price = _price_on(paths[i[0]], last_day)
         positions.append(
@@ -354,7 +360,7 @@ def generate(
         },
         "instrument_accounts": [{"positions": positions}],
     }
-    tables["indexa_portfolio"].append((INDEXA_ACCOUNT, last_day.isoformat(), snapshot))
+    tables["robo_advisor_portfolio"].append((ROBO_ADVISOR_ACCOUNT, last_day.isoformat(), snapshot))
 
     # Like the real ingestion: each Airtable table also lists the record ids it has now.
     for name in (

@@ -16,8 +16,8 @@ from typing import Any
 from invest_intel.analytics import queries
 from invest_intel.analytics.risk import fix_amounts
 
-# Never sent to the API: for Indexa the account id is the account number. The dashboards still
-# show it, since they read the same queries directly.
+# Never sent to the API: for the robo-advisor the account id is the account number. The
+# dashboards still show it, since they read the same queries directly.
 PRIVATE_FIELDS = frozenset({"account_id"})
 
 _DATE = {"type": "string", "description": "ISO date, YYYY-MM-DD."}

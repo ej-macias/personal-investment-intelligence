@@ -25,7 +25,7 @@ above all, my financial data are never stored in the repository.
 
 Every day a scheduled job collects data from three sources:
 
-- **Indexa Capital's API**: my index funds and pension plan, including the automatic monthly
+- **My robo-advisor's API**: my index funds and pension plan, including the automatic monthly
   contributions, so those never need entering by hand.
 - **Airtable**: one of the platforms I invest through has no API, so I record those
   investments by hand. I was already keeping a manual tracking sheet in Airtable, so it became
@@ -93,7 +93,7 @@ costs low.
 
 ## What's next
 
-- **Crypto**, probably through the Kraken or Coinbase API.
+- **Crypto**, probably through a crypto exchange's API.
 - **A monthly summary by email**, written by the assistant from the month's data.
 - **Documented, visual dbt lineage**, to find gaps and improve the quality and performance of
   the data models.

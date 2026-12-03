@@ -1,5 +1,5 @@
 -- One price per instrument per calendar day.
--- EODHD is the primary source; the price Indexa reports in each portfolio snapshot fills
+-- EODHD is the primary source; the price the robo-advisor reports in each portfolio snapshot fills
 -- gaps for free. Days without a quote (weekends, holidays, NAV lag) carry the last price.
 with eodhd as (
     select
@@ -11,13 +11,13 @@ with eodhd as (
     inner join {{ ref('stg_airtable__instruments') }} as i on p.symbol = i.eodhd_symbol
 ),
 
-indexa as (
+robo_advisor as (
     select
         isin,
         snapshot_date as price_date,
         price as close_price,
         2 as source_priority
-    from {{ ref('stg_indexa__positions') }}
+    from {{ ref('stg_robo_advisor__positions') }}
     where price is not null
 ),
 
@@ -29,7 +29,7 @@ observed as (
     from (
         select * from eodhd
         union all
-        select * from indexa
+        select * from robo_advisor
     ) as unioned
     order by isin, price_date, source_priority
 ),

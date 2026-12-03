@@ -4,14 +4,14 @@ version: 2
 # business logic yet.
 
 models:
-  - name: stg_indexa__transactions
-    description: Indexa fund and pension plan buys and sells, typed and deduplicated. Executed (closed) operations only.
+  - name: stg_robo_advisor__transactions
+    description: Robo-advisor fund and pension plan buys and sells, typed and deduplicated. Executed (closed) operations only.
     columns:
       - name: account_id
-        description: Indexa account number.
+        description: Robo-advisor account number.
         data_tests: [not_null]
       - name: transaction_id
-        description: Indexa's id for the transaction.
+        description: The robo-advisor's id for the transaction.
         data_tests: [not_null]
       - name: trade_date
         description: Day the trade happened.
@@ -20,9 +20,9 @@ models:
         description: Fund traded.
         data_tests: [not_null]
       - name: instrument_name
-        description: Fund name as Indexa reports it.
+        description: Fund name as the robo-advisor reports it.
       - name: transaction_type
-        description: buy or sell, mapped from Indexa's operation label (subscriptions and contributions are buys; redemptions and benefit payments are sells).
+        description: buy or sell, mapped from the robo-advisor's operation label (subscriptions and contributions are buys; redemptions and benefit payments are sells).
         data_tests:
           - not_null
           - accepted_values:
@@ -30,9 +30,9 @@ models:
                 values: ["buy", "sell"]
               config: {severity: warn}
       - name: operation_type
-        description: Indexa's own label for the operation, as received.
+        description: The robo-advisor's own label for the operation, as received.
       - name: status
-        description: Indexa's status for the operation; always closed here.
+        description: The robo-advisor's status for the operation; always closed here.
         data_tests:
           - accepted_values:
               arguments:
@@ -48,13 +48,13 @@ models:
       - name: loaded_at
         description: When this version of the record was loaded into raw.
 
-  - name: stg_indexa__positions
+  - name: stg_robo_advisor__positions
     description: >
-      Positions Indexa reports in each daily portfolio snapshot. Used for prices of funds without
+      Positions the robo-advisor reports in each daily portfolio snapshot. Used for prices of funds without
       an EODHD symbol and to check positions rebuilt from transactions.
     columns:
       - name: account_id
-        description: Indexa account number.
+        description: Robo-advisor account number.
         data_tests: [not_null]
       - name: snapshot_date
         description: Day of the snapshot.
@@ -63,13 +63,13 @@ models:
         description: Fund held.
         data_tests: [not_null]
       - name: instrument_name
-        description: Fund name as Indexa reports it.
+        description: Fund name as the robo-advisor reports it.
       - name: quantity
-        description: Units held according to Indexa.
+        description: Units held according to the robo-advisor.
       - name: price
-        description: Price per unit Indexa used for the snapshot.
+        description: Price per unit the robo-advisor used for the snapshot.
       - name: market_value
-        description: Value of the position according to Indexa.
+        description: Value of the position according to the robo-advisor.
 
   - name: stg_airtable__instruments
     description: Instrument descriptions and the ISIN to EODHD symbol mapping, kept by hand in Airtable.
@@ -83,7 +83,7 @@ models:
       - name: instrument_name
         description: Display name.
       - name: eodhd_symbol
-        description: Symbol for EODHD prices. Empty when prices come from Indexa.
+        description: Symbol for EODHD prices. Empty when prices come from the robo-advisor.
         data_tests: [unique]
       - name: asset_class
         description: What it invests in. Unclassified when left empty.
@@ -167,7 +167,7 @@ models:
         description: Why the limit exists, in the owner's words.
 
   - name: stg_airtable__transactions
-    description: Buys and sells outside Indexa, entered by hand in Airtable.
+    description: Buys and sells outside the robo-advisor, entered by hand in Airtable.
     columns:
       - name: account_id
         description: The platform named in the Airtable account field, or Manual when empty.
