@@ -1,6 +1,6 @@
 -- One row per account, snapshot date and instrument, unnested from the portfolio payload.
--- Structure checked against a live Indexa portfolio response.
-with snapshots as {{ latest_records(source('raw', 'indexa_portfolio')) }},
+-- Structure checked against a live robo-advisor portfolio response.
+with snapshots as {{ latest_records(source('raw', 'robo_advisor_portfolio')) }},
 
 positions as (
     select

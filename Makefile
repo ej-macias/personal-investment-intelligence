@@ -12,7 +12,7 @@ setup:
 db-up:
 	docker compose up -d
 
-ingest:            ## Pull Airtable, Indexa and EODHD into the raw schema
+ingest:            ## Pull Airtable, the robo-advisor and EODHD into the raw schema
 	python -m invest_intel.ingestion.run
 
 demo-data:         ## Fill the raw schema with synthetic data (requires APP_ENV=demo)

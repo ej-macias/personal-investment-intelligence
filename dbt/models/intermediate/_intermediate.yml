@@ -3,7 +3,7 @@ version: 2
 models:
   - name: int_prices_daily
     description: >
-      One price per instrument per calendar day. EODHD first, Indexa's snapshot price where
+      One price per instrument per calendar day. EODHD first, the robo-advisor's snapshot price where
       EODHD has none; days without a quote (weekends, holidays, late fund prices) carry the
       last known price forward.
     columns:

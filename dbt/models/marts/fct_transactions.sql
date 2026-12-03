@@ -1,10 +1,10 @@
--- All buys and sells across Indexa and manually tracked accounts, in one shape.
+-- All buys and sells across the robo-advisor and manually tracked accounts, in one shape.
 -- signed_quantity and signed_amount are positive for money going into an instrument.
 -- signed_amount is the whole amount; employer_amount is the part of a buy an employer paid
 -- (employer pension plans), which counts as gain rather than as the owner's money invested.
-with indexa as (
+with robo_advisor as (
     select
-        'indexa'::text as source,
+        'robo_advisor'::text as source,
         account_id,
         transaction_id,
         trade_date,
@@ -13,7 +13,7 @@ with indexa as (
         quantity,
         price,
         amount
-    from {{ ref('stg_indexa__transactions') }}
+    from {{ ref('stg_robo_advisor__transactions') }}
 ),
 
 manual as (
@@ -32,7 +32,7 @@ manual as (
 ),
 
 unioned as (
-    select * from indexa
+    select * from robo_advisor
     union all
     select * from manual
 )

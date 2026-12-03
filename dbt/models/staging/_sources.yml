@@ -9,18 +9,18 @@ sources:
     schema: raw
     loaded_at_field: loaded_at
     tables:
-      - name: indexa_portfolio
+      - name: robo_advisor_portfolio
         description: One portfolio snapshot per account per day; positions are nested in the payload.
         freshness:
           warn_after: {count: 3, period: day}
-      - name: indexa_instrument_transactions
-        description: Fund subscriptions and redemptions per Indexa account.
-      - name: indexa_cash_transactions
-        description: Deposits, withdrawals and fees per Indexa account. Not modelled yet.
+      - name: robo_advisor_instrument_transactions
+        description: Fund subscriptions and redemptions per robo-advisor account.
+      - name: robo_advisor_cash_transactions
+        description: Deposits, withdrawals and fees per robo-advisor account. Not modelled yet.
       - name: airtable_instruments
         description: Instrument metadata and the ISIN to EODHD symbol mapping, maintained by hand.
       - name: airtable_transactions
-        description: Manually tracked buys and sells outside Indexa.
+        description: Manually tracked buys and sells outside the robo-advisor.
       - name: airtable_plan
         description: The owner's plan (goal, horizon, rules), one row. Optional table.
       - name: airtable_targets

@@ -20,9 +20,12 @@ bought as (
 
 select
     l.account_id,
-    -- The platform holding it: every Indexa account is one platform; manually tracked
-    -- accounts are named in Airtable (e.g. a broker).
-    case when b.source = 'indexa' then 'Indexa Capital' else l.account_id end as platform,
+    -- The platform holding it: every robo-advisor account is one platform, labelled by the
+    -- ROBO_ADVISOR_PLATFORM variable; manually tracked accounts are named in Airtable (e.g. a broker).
+    case
+        when b.source = 'robo_advisor' then '{{ (env_var("ROBO_ADVISOR_PLATFORM", "") | trim or "Robo-advisor") | replace("'", "''") }}'
+        else l.account_id
+    end as platform,
     l.isin,
     i.instrument_name,
     i.asset_class,

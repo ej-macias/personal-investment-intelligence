@@ -27,7 +27,10 @@ jobs:
       PGUSER: ${{ secrets.PGUSER }}
       PGPASSWORD: ${{ secrets.PGPASSWORD }}
       PGSSLMODE: require
-      INDEXA_API_TOKEN: ${{ secrets.INDEXA_API_TOKEN }}
+      ROBO_ADVISOR_API_TOKEN: ${{ secrets.ROBO_ADVISOR_API_TOKEN }}
+      # Secrets, not variables, so Actions masks the provider's URL and name in the public logs.
+      ROBO_ADVISOR_BASE_URL: ${{ secrets.ROBO_ADVISOR_BASE_URL }}
+      ROBO_ADVISOR_PLATFORM: ${{ secrets.ROBO_ADVISOR_PLATFORM }}
       AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
       AIRTABLE_BASE_ID: ${{ secrets.AIRTABLE_BASE_ID }}
       # Table names or tbl… IDs, as environment variables (not secrets) of `private`.

@@ -1,4 +1,6 @@
-"""Ingestion entry point: `python -m invest_intel.ingestion.run [--source airtable indexa eodhd]`.
+"""Ingestion entry point: `python -m invest_intel.ingestion.run [--source <name> ...]`.
+
+Sources: airtable, robo_advisor and eodhd; all three when --source is omitted.
 
 Logs contain row counts only. GitHub Actions logs are public on a public repository, so
 nothing here may print payloads, account numbers, request URLs or raw exception messages.
@@ -14,13 +16,13 @@ import uuid
 import httpx
 
 from invest_intel import config, db
-from invest_intel.ingestion import airtable, bronze, eodhd, indexa
+from invest_intel.ingestion import airtable, bronze, eodhd, robo_advisor
 from invest_intel.ingestion.errors import SourceHTTPError
 
 log = logging.getLogger("ingestion")
 
 # Airtable first: EODHD reads the symbols to fetch from the instruments it loads.
-SOURCES = ("airtable", "indexa", "eodhd")
+SOURCES = ("airtable", "robo_advisor", "eodhd")
 
 
 def _describe(exc: Exception) -> str:
@@ -50,8 +52,8 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 if source == "airtable":
                     tables = airtable.fetch()
-                elif source == "indexa":
-                    tables = indexa.fetch()
+                elif source == "robo_advisor":
+                    tables = robo_advisor.fetch()
                 else:
                     tables = eodhd.fetch(conn)
                 for table, rows in tables.items():
