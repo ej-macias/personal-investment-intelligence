@@ -112,7 +112,7 @@ price. Rows without an `isin` are ignored.
 |---|---|---|---|---|
 | `isin` | Single line text (primary field) | Yes | The instrument's ISIN, the key that links it to its transactions and robo-advisor positions. Instruments without an ISIN, such as crypto, use a stable made-up ID. | `IE00B4L5Y983` |
 | `name` | Single line text | Yes | Display name in the app and the assistant's answers. | `iShares Core MSCI World UCITS ETF` |
-| `eodhd_symbol` | Single line text | For a daily price | EODHD ticker with its exchange suffix. The pipeline fetches a daily close for every symbol listed here. Leave it empty only if no price is needed. | `EUNL.XETRA` |
+| `eodhd_symbol` | Single line text | For a daily price | EODHD ticker with its exchange suffix. The pipeline fetches a daily close for every symbol listed here. Leave it empty only if no price is needed. A symbol EODHD does not know is skipped and the run fails with a count of unknown symbols (not their names, since the logs are public); the other prices still load. | `EUNL.XETRA` |
 | `asset_class` | Single select | Recommended | What the instrument invests in: `Equity`, `Fixed income`, `Money market`, `Mixed`, `Real estate`, `Commodities`, `Crypto`. Groups the allocation chart. Empty shows as "Unclassified". | `Equity` |
 | `region` | Single select | Recommended | Where the instrument's holdings are, not where it is listed: `Global`, `Europe`, `Eurozone`, `North America`, `Emerging markets`, `China`… Groups the allocation by region. Empty shows as "Unclassified". | `Global` |
 | `instrument_type` | Single select | Recommended | The wrapper you hold it through, independent of what it holds. Groups the allocation by type. Empty shows as "Unclassified". Values below. | `ETF` |

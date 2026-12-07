@@ -73,7 +73,8 @@ def _fetch_symbol(client: httpx.Client, symbol: str, start: date, today: date) -
     return [(symbol, p["date"], p) for p in prices]
 
 
-def fetch(conn: psycopg.Connection, today: date | None = None) -> dict[str, list[Row]]:
+def fetch(conn: psycopg.Connection, today: date | None = None) -> tuple[dict[str, list[Row]], int]:
+    """Prices for the symbols that are behind, and how many symbols EODHD does not know."""
     today = today or date.today()
     symbols = [row[0] for row in conn.execute(_SYMBOLS_SQL).fetchall()]
     last_dates = {
@@ -87,15 +88,41 @@ def fetch(conn: psycopg.Connection, today: date | None = None) -> dict[str, list
         budget=int(config.env("EODHD_DAILY_CALL_BUDGET", "18")),
         history_days=int(config.env("EODHD_HISTORY_DAYS", "365")),
     )
-    return {"eodhd_prices": fetch_history(plan, today)}
+    with _client() as client:
+        rows, not_found = fetch_available(client, plan, today)
+    return {"eodhd_prices": rows}, not_found
+
+
+def fetch_available(
+    client: httpx.Client, requests: list[tuple[str, date]], today: date
+) -> tuple[list[Row], int]:
+    """Fetch each (symbol, from_date), skipping symbols EODHD does not know (HTTP 404).
+
+    One mistyped symbol in Airtable must not cost every other instrument its price. Any other
+    error, such as a bad token or a spent quota, still stops the fetch.
+    """
+    rows: list[Row] = []
+    not_found = 0
+    for symbol, start in requests:
+        try:
+            rows.extend(_fetch_symbol(client, symbol, start, today))
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code != 404:
+                raise
+            not_found += 1
+    return rows, not_found
 
 
 def fetch_history(requests: list[tuple[str, date]], today: date) -> list[Row]:
-    """Fetch each (symbol, from_date) up to today: one API call per symbol."""
+    """Fetch each (symbol, from_date) up to today: one API call per symbol. Any error stops it."""
     rows: list[Row] = []
-    # The token travels as a query parameter, so never log request URLs or raw httpx errors.
-    params = {"api_token": config.require("EODHD_API_TOKEN"), "fmt": "json"}
-    with httpx.Client(base_url=BASE_URL, params=params, timeout=30) as client:
+    with _client() as client:
         for symbol, start in requests:
             rows.extend(_fetch_symbol(client, symbol, start, today))
     return rows
+
+
+def _client() -> httpx.Client:
+    # The token travels as a query parameter, so never log request URLs or raw httpx errors.
+    params = {"api_token": config.require("EODHD_API_TOKEN"), "fmt": "json"}
+    return httpx.Client(base_url=BASE_URL, params=params, timeout=30)

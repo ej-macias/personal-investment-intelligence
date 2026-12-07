@@ -50,15 +50,25 @@ def main(argv: list[str] | None = None) -> int:
         bronze.ensure_tables(conn)
         for source in (s for s in SOURCES if s in args.source):
             try:
+                not_found = 0
                 if source == "airtable":
                     tables = airtable.fetch()
                 elif source == "robo_advisor":
                     tables = robo_advisor.fetch()
                 else:
-                    tables = eodhd.fetch(conn)
+                    tables, not_found = eodhd.fetch(conn)
                 for table, rows in tables.items():
                     inserted = bronze.load(conn, table, rows, run_id)
                     log.info("%s: %d fetched, %d new or changed", table, len(rows), inserted)
+                if not_found:
+                    # The rows above are committed; only the run's status turns red. A count,
+                    # not the symbols: a ticker in a public log would reveal a holding.
+                    failed.append(source)
+                    log.error(
+                        "%s: %d symbol(s) not found (HTTP 404); check eodhd_symbol in Airtable",
+                        source,
+                        not_found,
+                    )
             except Exception as exc:  # noqa: BLE001 - one source failing must not block the rest
                 conn.rollback()
                 failed.append(source)
