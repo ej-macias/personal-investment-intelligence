@@ -12,7 +12,7 @@ all of it and changes or adds the following.
 | Idempotent loads | A record is inserted only if its content hash is new | Daily full refreshes of small endpoints add no rows; the database stays small |
 | Positions | Rebuilt from transactions in `fct_positions_daily`; the robo-advisor's own snapshot is used to reconcile | Gives a full daily history rather than only the days the job ran, and yields a real data-quality test |
 | Prices | EODHD first, then the price in the robo-advisor's portfolio snapshot, then forward fill | Robo-advisor funds get a daily price without spending EODHD calls |
-| EODHD quota | Each run requests only symbols that are behind, stalest first, only the missing dates, capped by `EODHD_DAILY_CALL_BUDGET` | One call per symbol per day at most; a backlog clears over several days instead of failing |
+| EODHD quota | Each run requests only symbols that are behind, stalest first, only the missing dates, capped by `EODHD_DAILY_CALL_BUDGET` (18, under the free tier's 20 calls a day). Crypto (`.CC`) symbols are behind after every calendar day, other symbols only after a weekday | One call per symbol per day at most; a backlog clears over several days instead of failing. Each new symbol costs about one call a day |
 | Instrument metadata | The Airtable `instruments` table maps ISIN to EODHD symbol, asset class and region, and marks the benchmark | One hand-maintained place; holdings are not listed in the public repository |
 | Demo isolation | A separate database fed by a generator that writes a fictional portfolio in the same raw payload shapes, valued at real EODHD closes of public ETFs | The whole pipeline is exercised identically on real market moves; the robo-advisor and Airtable are never called, so no personal row can reach the demo |
 | Assistant access | Tools call fixed queries through a read-only role limited to `gold` | The model cannot read raw payloads or run arbitrary SQL, even if a prompt asks it to |
@@ -176,6 +176,28 @@ Example row, a buy of the ETF above:
 
 The pipeline records this buy as €985.50 invested (10 × 98.40 + 1.50). From 2 March on, the
 position is 10 units valued at each day's `EUNL.XETRA` close.
+
+#### Crypto bought on an exchange and held in a wallet
+
+There is no transfer type, and a position belongs to one `account`. So enter every purchase
+directly at the wallet's account (for example `Crypto wallet`), even though it was bought on an
+exchange and moved afterwards. Keep the wallet's quantity and the euros you paid both right like
+this:
+
+- `quantity`: the coins that **arrived in the wallet**, i.e. the coins bought minus the network
+  fee the exchange took, in coins, to send them.
+- `price`: the EUR price per coin the exchange executed.
+- `fees`: the exchange's fee in EUR, plus the network fee in coins × that same `price`.
+
+Example: 0.01 BTC bought at €62,000 with a €1.49 fee, then sent to the wallet with a 0.0002 BTC
+network fee. That's €621.49 paid and 0.0098 BTC in the wallet:
+
+| date | isin | type | quantity | price | fees | account |
+|---|---|---|---|---|---|---|
+| 2026-03-02 | `CRYPTO-BTC` | buy | 0.0098 | 62000 | 13.89 | Crypto wallet |
+
+0.0098 × 62,000 + 13.89 = €621.49 invested. If several buys went out in one transfer, put
+its network fee on the last buy before it. Coins later sent or spent from the wallet are a `sell`.
 
 ### `plan`: what the money is for (optional)
 

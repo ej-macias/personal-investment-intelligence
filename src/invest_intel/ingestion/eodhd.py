@@ -2,6 +2,8 @@
 
 The free tier allows 20 calls a day and one call returns one symbol's history, so each run
 asks only for the symbols that are behind, stalest first, and only for the missing dates.
+Crypto (`.CC` symbols) trades every day, so it falls behind after any day; other symbols only
+after a weekday.
 """
 
 from __future__ import annotations
@@ -37,6 +39,13 @@ def previous_weekday(day: date) -> date:
     return day
 
 
+def latest_close(symbol: str, today: date) -> date:
+    """The most recent close EODHD can have published for this symbol by today."""
+    if symbol.endswith(".CC"):
+        return today - timedelta(days=1)
+    return previous_weekday(today)
+
+
 def plan_requests(
     symbols: list[str],
     last_dates: dict[str, date],
@@ -45,10 +54,9 @@ def plan_requests(
     history_days: int,
 ) -> list[tuple[str, date]]:
     """Pick (symbol, from_date) requests that fit the daily call budget, stalest first."""
-    latest_close = previous_weekday(today)
     never_loaded = sorted(s for s in symbols if s not in last_dates)
     behind = sorted(
-        (s for s in symbols if s in last_dates and last_dates[s] < latest_close),
+        (s for s in symbols if s in last_dates and last_dates[s] < latest_close(s, today)),
         key=lambda s: (last_dates[s], s),
     )
     plan = [(s, today - timedelta(days=history_days)) for s in never_loaded]
