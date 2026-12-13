@@ -2,6 +2,7 @@ import streamlit as st
 
 import chart_colors
 import data
+import holdings_view
 import line_charts
 import time_window
 
@@ -12,38 +13,81 @@ if returns.empty:
     st.info("No holdings yet.")
     st.stop()
 
-st.dataframe(
-    returns[
-        [
-            "instrument_name",
-            "asset_class",
-            "instrument_type",
-            "platform",
-            "market_value",
-            "total_gain",
-            "return_pct",
-            "yearly_fee",
-        ]
-    ],
-    hide_index=True,
-    column_config={
-        "instrument_name": "Instrument",
-        "asset_class": "Asset class",
-        "instrument_type": "Type",
-        "platform": "Platform",
-        "market_value": st.column_config.NumberColumn("Value", format="€%.0f"),
-        "total_gain": st.column_config.NumberColumn("Gain", format="€%.0f"),
-        "return_pct": st.column_config.NumberColumn("Return", format="percent"),
-        "yearly_fee": st.column_config.NumberColumn("Yearly fee", format="€%.0f"),
-    },
+holdings = holdings_view.prepare(returns)
+MONEY = "€%.0f"
+
+with st.expander("Filter"):
+    selections = {
+        column: st.multiselect(label, holdings_view.options(holdings, column), placeholder="All")
+        for label, column in holdings_view.DIMENSIONS.items()
+    }
+shown = holdings_view.filter_holdings(holdings, selections)
+st.caption(
+    f"{len(shown)} of {len(holdings)} holdings · €{shown['market_value'].sum():,.0f} value · "
+    f"{holdings_view.euros(shown['total_gain'].sum())} gain"
 )
-if returns["yearly_fee"].notna().any():
+if shown.empty:
+    st.info("No holdings match these filters.")
+    st.stop()
+
+group_by = (
+    st.segmented_control("Group by", ["None", *holdings_view.DIMENSIONS], default="None") or "None"
+)
+
+if group_by == "None":
+    st.dataframe(
+        shown[
+            [
+                "instrument_name",
+                "asset_class",
+                "instrument_type",
+                "platform",
+                "region",
+                "liquidity",
+                "risk_level",
+                "market_value",
+                "total_gain",
+                "return_pct",
+                "yearly_fee",
+            ]
+        ],
+        hide_index=True,
+        column_config={
+            "instrument_name": "Instrument",
+            "asset_class": "Asset class",
+            "instrument_type": "Type",
+            "platform": "Platform",
+            "region": "Region",
+            "liquidity": "Liquidity",
+            "risk_level": "Risk",
+            "market_value": st.column_config.NumberColumn("Value", format=MONEY),
+            "total_gain": st.column_config.NumberColumn("Gain", format=MONEY),
+            "return_pct": st.column_config.NumberColumn("Return", format="percent"),
+            "yearly_fee": st.column_config.NumberColumn("Yearly fee", format=MONEY),
+        },
+    )
+else:
+    grouped = holdings_view.group_holdings(shown, holdings_view.DIMENSIONS[group_by])
+    st.dataframe(
+        grouped[["group", "holdings", "market_value", "share", "total_gain", "return_pct"]],
+        hide_index=True,
+        column_config={
+            "group": group_by,
+            "holdings": st.column_config.NumberColumn("Holdings", format="%d"),
+            "market_value": st.column_config.NumberColumn("Value", format=MONEY),
+            "share": st.column_config.NumberColumn("Share", format="percent"),
+            "total_gain": st.column_config.NumberColumn("Gain", format=MONEY),
+            "return_pct": st.column_config.NumberColumn("Return", format="percent"),
+        },
+    )
+    st.caption("Return: the group's gain over the money put into it.")
+if shown["yearly_fee"].notna().any():
     st.caption(
-        f"Yearly fund fees: €{returns['yearly_fee'].sum():,.0f} at today's values, "
+        f"Yearly fund fees: €{shown['yearly_fee'].sum():,.0f} at today's values, "
         "for the funds whose fee (ter) is recorded in Airtable."
     )
 
-names = returns.drop_duplicates("isin").set_index("isin")["instrument_name"].fillna("").to_dict()
+names = shown.drop_duplicates("isin").set_index("isin")["instrument_name"].fillna("").to_dict()
 isin = st.selectbox("Instrument", list(names), format_func=lambda i: names[i] or i)
 
 history = time_window.clip(data.position_history(isin), time_window.picker())

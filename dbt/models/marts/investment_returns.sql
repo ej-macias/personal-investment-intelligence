@@ -36,6 +36,7 @@ select
     b.first_trade_date,
     l.quantity,
     l.net_invested,
+    b.total_bought,
     l.market_value,
     l.market_value - l.net_invested as total_gain,
     (l.market_value - l.net_invested) / nullif(b.total_bought, 0) as return_pct,

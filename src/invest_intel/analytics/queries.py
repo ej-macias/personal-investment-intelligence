@@ -98,9 +98,10 @@ def investment_returns() -> Rows:
     """Per-instrument quantity, cost, value and gain as of the latest day."""
     return db.query(
         """
-        select isin, instrument_name, asset_class, instrument_type, risk_level, platform,
-               account_id, quantity::float8, net_invested::float8, market_value::float8,
-               total_gain::float8, return_pct::float8, yearly_fee::float8
+        select isin, instrument_name, asset_class, region, instrument_type, liquidity,
+               risk_level, platform, account_id, quantity::float8, net_invested::float8,
+               total_bought::float8, market_value::float8, total_gain::float8,
+               return_pct::float8, yearly_fee::float8
         from gold.investment_returns
         order by market_value desc
         """

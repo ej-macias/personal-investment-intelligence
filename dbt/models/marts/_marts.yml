@@ -327,6 +327,9 @@ models:
         description: The owner's own money put in minus money taken out; employer contributions count as gain.
         data_type: numeric
         data_tests: [not_null]
+      - name: total_bought
+        description: The owner's own money ever put in (all buys, fees included, without the employer's part); the base of return_pct.
+        data_type: numeric
       - name: market_value
         description: Value today, in EUR.
         data_type: numeric
