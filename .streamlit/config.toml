@@ -1,0 +1,5 @@
+[server]
+# Reload invest_intel when a merge changes it, not only the files under app/: otherwise the
+# running app keeps the old module until it restarts. Streamlit wants absolute paths; this is
+# where Streamlit Community Cloud checks out the repository.
+folderWatchList = ["/mount/src/personal-investment-intelligence/src"]

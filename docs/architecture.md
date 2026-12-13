@@ -443,6 +443,10 @@ and does not pass them to pull requests from forks. The workflows refer to them 
    `[auth]` secrets ([.streamlit/secrets.toml.example](../.streamlit/secrets.toml.example)).
 6. **Streamlit**: the demo runs `app/streamlit_app.py`; the private app runs
    `app/private_app.py` (Community Cloud allows one app per repository, branch and file).
+   Community Cloud pulls each merge but reloads only changed files it watches. The repository's
+   `src` folder is added to them in [.streamlit/config.toml](../.streamlit/config.toml); if an
+   app still runs old code after a merge, change the date in the comment in `requirements.txt`,
+   which makes Cloud reinstall and restart both apps.
 7. **Anthropic**: set a monthly spend limit on the API key used by the demo.
 8. **Monthly email**: at your email provider, create an app password limited to sending
    (SMTP). Create the GitHub environment `insights` (deployment branch `main`) with `PGHOST`,
