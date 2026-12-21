@@ -26,6 +26,23 @@ DIMENSIONS = {
 
 _SUMMED = ["market_value", "total_gain", "net_invested", "total_bought"]
 
+# The app runs on UTC servers; times are shown where the owner lives.
+LOCAL_TIME = "Europe/Madrid"
+
+
+def last_updated(history: pd.DataFrame) -> str | None:
+    """When the price behind a holding's latest value was loaded, in local time.
+
+    None when no day has a loaded price, such as a position still valued at cost.
+    """
+    if "price_loaded_at" not in history:
+        return None
+    loaded = pd.to_datetime(history["price_loaded_at"], utc=True).dropna()
+    if loaded.empty:
+        return None
+    moment = loaded.max().tz_convert(LOCAL_TIME)
+    return f"{moment.day} {moment:%b %Y, %H:%M %Z}"
+
 
 def profit_or_loss(gain: float) -> str:
     """Whether a holding has made money so far. Rounded to the cent, so €0.004 is even."""

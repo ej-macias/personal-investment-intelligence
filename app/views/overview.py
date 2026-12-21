@@ -69,7 +69,3 @@ st.altair_chart(
     )
 )
 st.caption("The euro axis may not start at zero.")
-
-st.subheader("Asset allocation")
-allocation = data.allocation("asset_class")
-st.bar_chart(allocation, x="label", y="market_value", horizontal=True, x_label="EUR", y_label="")

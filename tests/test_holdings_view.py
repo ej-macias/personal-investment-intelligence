@@ -10,6 +10,7 @@ from holdings_view import (
     euros,
     filter_holdings,
     group_holdings,
+    last_updated,
     prepare,
     profit_or_loss,
 )
@@ -86,3 +87,22 @@ def test_euros_puts_the_sign_first():
     assert euros(-50.4) == "-€50"
     assert euros(1234.5) == "€1,234"
     assert euros(-0.2) == "€0"
+
+
+def test_last_updated_shows_the_latest_load_in_local_time():
+    history = pd.DataFrame(
+        {
+            "date_day": ["2026-12-19", "2026-12-20", "2026-12-21"],
+            "price_loaded_at": [
+                pd.Timestamp("2026-12-19 06:15", tz="UTC"),
+                pd.Timestamp("2026-12-21 06:15", tz="UTC"),
+                None,
+            ],
+        }
+    )
+    assert last_updated(history) == "21 Dec 2026, 07:15 CET"
+
+
+def test_last_updated_is_none_without_a_loaded_price():
+    assert last_updated(pd.DataFrame({"price_loaded_at": [None, None]})) is None
+    assert last_updated(pd.DataFrame()) is None
