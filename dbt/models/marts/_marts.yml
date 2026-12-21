@@ -223,6 +223,9 @@ models:
       - name: close_price
         description: Price used for the day. Empty before the price history starts.
         data_type: numeric
+      - name: price_loaded_at
+        description: When the day's price was loaded from its source. Empty when valued at cost.
+        data_type: timestamptz
       - name: is_price_estimated
         description: True when there was no price yet and the position is valued at what it cost.
         data_type: boolean

@@ -90,7 +90,12 @@ if shown["yearly_fee"].notna().any():
 names = shown.drop_duplicates("isin").set_index("isin")["instrument_name"].fillna("").to_dict()
 isin = st.selectbox("Instrument", list(names), format_func=lambda i: names[i] or i)
 
-history = time_window.clip(data.position_history(isin), time_window.picker())
+full_history = data.position_history(isin)
+# From the whole history, so the time window does not change it.
+updated = holdings_view.last_updated(full_history)
+axis_note = "The euro axis may not start at zero."
+chart_caption = f"Last updated {updated} · {axis_note}" if updated else axis_note
+history = time_window.clip(full_history, time_window.picker())
 
 st.subheader("Value vs. money invested")
 VALUES = {"market_value": "Market value", "net_invested": "Money invested"}
@@ -98,7 +103,7 @@ if line_charts.has_values(history, list(VALUES)):
     st.altair_chart(
         line_charts.line_chart(history, VALUES, line_charts.MONEY, chart_colors.theme())
     )
-    st.caption("The euro axis may not start at zero.")
+    st.caption(chart_caption)
 else:
     st.info("No values in this time window.")
 
@@ -109,7 +114,7 @@ if line_charts.has_values(history, ["close_price"]):
             history, {"close_price": "Price"}, line_charts.PRICE, chart_colors.theme()
         )
     )
-    st.caption("The euro axis may not start at zero.")
+    st.caption(chart_caption)
 else:
     st.info("No prices in this time window.")
 

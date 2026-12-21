@@ -16,6 +16,8 @@ models:
       - name: close_price
         description: Price for the day, observed or carried forward.
         data_tests: [not_null]
+      - name: price_loaded_at
+        description: When the price used for the day was loaded from its source.
       - name: is_forward_filled
         description: True when the price is carried forward from an earlier day.
         data_tests: [not_null]
