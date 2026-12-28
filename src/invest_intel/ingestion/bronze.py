@@ -26,6 +26,8 @@ RAW_TABLES = (
     "airtable_plan",
     "airtable_targets",
     "eodhd_prices",
+    # Not a source: whether each source worked in each run (see ingestion.health).
+    "ingestion_runs",
 )
 
 # (entity, record_key, payload): entity is the account, table or symbol the record belongs to.

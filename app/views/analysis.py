@@ -4,11 +4,14 @@ import streamlit as st
 import allocation_chart
 import chart_colors
 import data
+import freshness
 import line_charts
 import risk_charts
 import time_window
 
 st.title("Portfolio analysis")
+if warning := freshness.warning_text(freshness.obsolete(data.returns())):
+    st.warning(warning)
 
 start = time_window.picker()
 st.caption(

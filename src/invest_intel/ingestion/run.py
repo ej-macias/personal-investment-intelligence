@@ -4,6 +4,9 @@ Sources: airtable, robo_advisor and eodhd; all three when --source is omitted.
 
 Logs contain row counts only. GitHub Actions logs are public on a public repository, so
 nothing here may print payloads, account numbers, request URLs or raw exception messages.
+
+A source that fails is only an error (exit 1, so GitHub emails the owner) once it has failed for
+INGESTION_ALERT_DAYS days in a row; before that the run passes with a warning in the log.
 """
 
 from __future__ import annotations
@@ -12,11 +15,12 @@ import argparse
 import logging
 import sys
 import uuid
+from datetime import UTC, datetime
 
 import httpx
 
 from invest_intel import config, db
-from invest_intel.ingestion import airtable, bronze, eodhd, robo_advisor
+from invest_intel.ingestion import airtable, bronze, eodhd, health, robo_advisor
 from invest_intel.ingestion.errors import SourceHTTPError
 
 log = logging.getLogger("ingestion")
@@ -46,6 +50,8 @@ def main(argv: list[str] | None = None) -> int:
 
     run_id = uuid.uuid4().hex
     failed: list[str] = []
+    alerts: list[str] = []
+    threshold = health.alert_days()
     with db.connect() as conn:
         bronze.ensure_tables(conn)
         for source in (s for s in SOURCES if s in args.source):
@@ -73,7 +79,21 @@ def main(argv: list[str] | None = None) -> int:
                 conn.rollback()
                 failed.append(source)
                 log.error("%s failed: %s", source, _describe(exc))
-    return 1 if failed else 0
+            health.record(conn, run_id, source, ok=source not in failed)
+
+        today = datetime.now(UTC).date()
+        for source in failed:
+            days = health.failing_days(health.runs(conn, source), today)
+            if days >= threshold:
+                alerts.append(source)
+                log.error("%s has failed for %d day(s) in a row", source, days)
+            else:
+                # A GitHub annotation: shown on the run, without failing it.
+                print(
+                    f"::warning::{source} failed, day {days} of {threshold} before alerting",
+                    flush=True,
+                )
+    return 1 if alerts else 0
 
 
 if __name__ == "__main__":

@@ -64,6 +64,7 @@ select
     c.employer_contributed,
     p.close_price,
     p.price_loaded_at,
+    p.price_date,
     p.close_price is null as is_price_estimated,
     coalesce(
         round(

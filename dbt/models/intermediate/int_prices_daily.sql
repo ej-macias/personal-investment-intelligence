@@ -72,5 +72,8 @@ select
     max(observed_price) over (partition by isin, fill_group) as close_price,
     observed_price is null as is_forward_filled,
     -- When the price used for the day was loaded, carried forward with it.
-    max(observed_loaded_at) over (partition by isin, fill_group) as price_loaded_at
+    max(observed_loaded_at) over (partition by isin, fill_group) as price_loaded_at,
+    -- The day the price used was quoted for, so the app can tell how old a value is.
+    max(case when observed_price is not null then date_day end)
+        over (partition by isin, fill_group) as price_date
 from joined

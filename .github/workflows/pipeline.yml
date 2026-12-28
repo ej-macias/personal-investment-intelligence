@@ -40,6 +40,9 @@ jobs:
       AIRTABLE_PLAN_TABLE: ${{ vars.AIRTABLE_PLAN_TABLE || 'plan' }}
       AIRTABLE_TARGETS_TABLE: ${{ vars.AIRTABLE_TARGETS_TABLE || 'targets' }}
       EODHD_API_TOKEN: ${{ secrets.EODHD_API_TOKEN }}
+      # Days in a row a source may fail before the run fails (and GitHub emails); a variable of
+      # `private`, 3 when unset.
+      INGESTION_ALERT_DAYS: ${{ vars.INGESTION_ALERT_DAYS || '3' }}
       DBT_PROFILES_DIR: .
     steps:
       - uses: actions/checkout@v7
@@ -51,7 +54,9 @@ jobs:
       - run: pip install -e ".[dbt]"
       - name: Ingest
         id: ingest
-        continue-on-error: true # still rebuild from whichever sources succeeded
+        # Still rebuild from whichever sources succeeded. Fails only once a source has failed
+        # for INGESTION_ALERT_DAYS days in a row.
+        continue-on-error: true
         run: python -m invest_intel.ingestion.run
       - name: dbt build
         # --quiet keeps failing-test detail out of the public log

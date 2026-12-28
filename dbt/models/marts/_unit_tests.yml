@@ -381,3 +381,28 @@ unit_tests:
         - {target_id: t8, label: Robo-advisor, status: Within range, amount_to_range: "0.00", amount_to_target: null}
         - {target_id: t10, label: Index fund, status: Slightly above maximum, amount_to_range: "-100.00", amount_to_target: null}
         - {target_id: t11, label: Bond Fund, status: Above maximum, amount_to_range: "-500.00", amount_to_target: null}
+
+  - name: carried_prices_keep_the_day_they_were_quoted
+    model: int_prices_daily
+    description: >
+      Over a weekend Friday's price is carried forward, and so is Friday as its price date, which
+      is what tells the app how old a value is. Monday's quote starts a new price date.
+    overrides:
+      macros:
+        as_of_date: "'2026-01-12'::date"
+    given:
+      - input: ref('stg_eodhd__prices')
+        rows:
+          - {symbol: ETF.XETRA, price_date: 2026-01-09, close_price: 100}
+          - {symbol: ETF.XETRA, price_date: 2026-01-12, close_price: 102}
+      - input: ref('stg_airtable__instruments')
+        rows:
+          - {isin: ETF, eodhd_symbol: ETF.XETRA}
+      - input: ref('stg_robo_advisor__positions')
+        rows: []
+    expect:
+      rows:
+        - {date_day: 2026-01-09, close_price: 100, price_date: 2026-01-09, is_forward_filled: false}
+        - {date_day: 2026-01-10, close_price: 100, price_date: 2026-01-09, is_forward_filled: true}
+        - {date_day: 2026-01-11, close_price: 100, price_date: 2026-01-09, is_forward_filled: true}
+        - {date_day: 2026-01-12, close_price: 102, price_date: 2026-01-12, is_forward_filled: false}
