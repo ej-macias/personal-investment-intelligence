@@ -226,6 +226,9 @@ models:
       - name: price_loaded_at
         description: When the day's price was loaded from its source. Empty when valued at cost.
         data_type: timestamptz
+      - name: price_date
+        description: The day the price used was quoted for. Empty when valued at cost.
+        data_type: date
       - name: is_price_estimated
         description: True when there was no price yet and the position is valued at what it cost.
         data_type: boolean
@@ -351,6 +354,12 @@ models:
         description: True when there is no price yet and the value is what it cost.
         data_type: boolean
         data_tests: [not_null]
+      - name: price_date
+        description: The day the price behind today's value was quoted for. Empty when valued at cost.
+        data_type: date
+      - name: price_age_days
+        description: Days between that price and today. Empty when valued at cost.
+        data_type: integer
 
   - name: asset_allocation
     description: >

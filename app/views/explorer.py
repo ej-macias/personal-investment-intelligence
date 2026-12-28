@@ -2,6 +2,7 @@ import streamlit as st
 
 import chart_colors
 import data
+import freshness
 import holdings_view
 import line_charts
 import time_window
@@ -12,6 +13,8 @@ returns = data.returns()
 if returns.empty:
     st.info("No holdings yet.")
     st.stop()
+if warning := freshness.warning_text(freshness.obsolete(returns)):
+    st.warning(warning)
 
 holdings = holdings_view.prepare(returns)
 MONEY = "€%.0f"
@@ -96,6 +99,8 @@ updated = holdings_view.last_updated(full_history)
 axis_note = "The euro axis may not start at zero."
 chart_caption = f"Last updated {updated} · {axis_note}" if updated else axis_note
 history = time_window.clip(full_history, time_window.picker())
+if instrument_warning := freshness.instrument_warning(returns, isin):
+    st.warning(instrument_warning)
 
 st.subheader("Value vs. money invested")
 VALUES = {"market_value": "Market value", "net_invested": "Money invested"}

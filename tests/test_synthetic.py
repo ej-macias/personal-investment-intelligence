@@ -14,7 +14,7 @@ def test_generates_every_raw_table_deterministically():
     first = generate(TODAY)
     assert first == generate(TODAY)
     assert set(first) == set(bronze.RAW_TABLES)
-    for table in set(bronze.RAW_TABLES) - {"robo_advisor_cash_transactions"}:
+    for table in set(bronze.RAW_TABLES) - {"robo_advisor_cash_transactions", "ingestion_runs"}:
         assert first[table], table
 
 

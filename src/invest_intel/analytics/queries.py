@@ -101,7 +101,7 @@ def investment_returns() -> Rows:
         select isin, instrument_name, asset_class, region, instrument_type, liquidity,
                risk_level, platform, account_id, quantity::float8, net_invested::float8,
                total_bought::float8, market_value::float8, total_gain::float8,
-               return_pct::float8, yearly_fee::float8
+               return_pct::float8, yearly_fee::float8, price_date, price_age_days
         from gold.investment_returns
         order by market_value desc
         """

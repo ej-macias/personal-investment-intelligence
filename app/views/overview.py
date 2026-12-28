@@ -2,10 +2,13 @@ import streamlit as st
 
 import chart_colors
 import data
+import freshness
 import line_charts
 import time_window
 
 st.title("Portfolio overview")
+if warning := freshness.warning_text(freshness.obsolete(data.returns())):
+    st.warning(warning)
 
 summary = data.summary()
 if not summary:
